@@ -207,7 +207,7 @@
     suga: { photo: 'member-02.png', name: '須賀 修一', kana: 'すが しゅういち', company: '株式会社須賀建設', category: '高性能住宅新築リフォーム', url: 'https://sugakensetsu.jp/', text: '冬暖かく夏涼しい。そんな高性能で快適な家に住んでみませんか？新築はもちろん、リフォームでも実現できます。地熱利用２４時間換気で空気もキレイに、おうち時間の充実ならお任せください。', contact: '保険代理店・ファイナンシャルプランナー' },
     shiraishi: { photo: 'member-08.png', name: '白石 龍馬', kana: 'しらいし りょうま', company: '株式会社番町投資不動産', category: '不動産トータルコーディネーター', url: 'https://bancho-toushi.co.jp/', text: '不動産を通じて、お客様の資産を最適化。ヒアリングから人生設計、金融機関開拓、物件選定、建築設計、管理、アフターフォロー、相続・資産継承まで一気通貫で展開しています。', contact: '住宅販売・士業・FP・保険業・IFA等' },
     inaba: { photo: 'member-07.png', name: '稲葉 俊桓', kana: 'いなば としゆき', company: '稲葉塗装工業株式会社', category: '建築・塗装', url: 'http://inabatosou.com/', text: '『塗装明るい街くり』塗装実績1300棟以上！最先端ハイグレード塗装を安心価格にてご提案します。', contact: '工務店・建設業・不動産業・工場・企業' },
-    ijima: { photo: 'member-05.png', name: '飯島 諸', kana: 'いいじま りょう', company: '合同会社ライーブ', category: '残置物撤去', url: '', text: '残置物撤去、引越しに伴う付帯業務をノンストップで行い、価格・スピード感・窓口統一の安心感をご提供します。', contact: '不動産業・士業・解体業' },
+    ijima: { photo: 'member-05.png', name: '飯島 諸', kana: 'いいじま りょう', company: '合同会社ライーブ', category: '残置物撤去', url: 'https://lit.link/uPYRV0vMhvZKXqU7Tdzq6Gk0AP52', text: '残置物撤去、引越しに伴う付帯業務をノンストップで行い、価格・スピード感・窓口統一の安心感をご提供します。', contact: '不動産業・士業・解体業' },
     hashimoto: { photo: 'member-10.png', name: '橋本 悟志', kana: 'はしもと さとし', company: 'タイガーワークス', category: '便利屋', url: 'https://r.goope.jp/tigerworks', text: '電気・ガス・水道インフラや医療系資格も多数持っている買取もできる便利屋です。小さなことから大きなことまで、どんなことでもお気軽にご相談下さい。', contact: '電気・水道・ガス工事・買取・仕入れ・解体・片付け・遺品整理・医療機器メンテナンス' },
     kawata: { photo: 'member-11.png', name: '川田 裕祥', kana: 'かわた ゆうしょう', company: 'エルライズ株式会社', category: '業務改善ITサポート', url: 'https://elrise.co.jp', text: '企業や組織課題に対し、テクノロジー力で柔軟かつ実践的なソリューションを提供しています。経験豊富なエンジニア人材をチーム一員としてご提案・ご提供しています。', contact: '経営コンサルタント・中小企業診断士・ITコンサルタント・OA機器・複合機販売・法人保険営業' },
     ohashiTakao: { photo: 'member-03.png', name: '大橋 孝生', kana: 'おおはし たかお', company: '株式会社エース', category: '内装仕上業', url: 'https://www.as-interior.com/', text: '高い技術力と、どんな内装工事にも対応できる幅広い対応力が強みです。技術を最大限に活かした施工で、お客様に信頼とご満足をお届けします。', contact: '不動産屋・事務機器販売店・元請建設業者・そこぬけ楽しい人' },
@@ -231,7 +231,8 @@
     'https://r.goope.jp/tigerworks': 'tigerworks.jpg',
     'https://elrise.co.jp': 'elrise-20261130.jpg',
     'https://www.as-interior.com/': 'as-interior.jpg',
-    'https://qr.paps.jp/zbiPq': 'ayabe-store.jpg'
+    'https://qr.paps.jp/zbiPq': 'ayabe-store.jpg',
+    'https://lit.link/uPYRV0vMhvZKXqU7Tdzq6Gk0AP52': 'ijima-laeeb-20261130.jpg'
   };
   document.querySelectorAll('#members .member, #team .officer').forEach(function (card) {
     var link = card.querySelector('.member__link, .officer__link');
