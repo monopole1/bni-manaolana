@@ -226,10 +226,10 @@
     'https://tomoko-dreamtown.jp/': 'tomoko-dreamtown.jpg',
     'https://www.jw-advisers.co.jp/': 'jw-advisers.jpg',
     'https://sugakensetsu.jp/': 'suga-construction.jpg',
-    'https://bancho-toushi.co.jp/': 'bancho-toushi.jpg',
-    'http://inabatosou.com/': 'inaba-painting.jpg',
+    'https://bancho-toushi.co.jp/': 'bancho-toushi-20261130.jpg',
+    'http://inabatosou.com/': 'inaba-painting-20261130.jpg',
     'https://r.goope.jp/tigerworks': 'tigerworks.jpg',
-    'https://elrise.co.jp': 'elrise.jpg',
+    'https://elrise.co.jp': 'elrise-20261130.jpg',
     'https://www.as-interior.com/': 'as-interior.jpg',
     'https://qr.paps.jp/zbiPq': 'ayabe-store.jpg'
   };
