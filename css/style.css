@@ -620,9 +620,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .footer-info dd { margin: 0; font-size: 16px; color: var(--navy-deep); }
 .footer-location__zoom { min-height: 44px; padding-inline: 24px; }
 .footer-info .footer-location__backgrounds {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px; margin-top: 14px;
 }
+.footer-info .footer-location { grid-column: 1 / -1; }
 .footer-location__background-card {
   display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 10px;
   background: #fff; color: var(--navy-deep); text-decoration: none;
@@ -704,6 +705,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   :root { --gutter: 16px; }
   .sp-only { display: inline; }
   .pc-only { display: none; }
+  .footer-info .footer-location__backgrounds { grid-template-columns: 1fr; }
 
   .section { padding: 64px 0; }
   .section-head { margin-bottom: 32px; }
