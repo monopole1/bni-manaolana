@@ -438,6 +438,22 @@ ul { margin: 0; padding: 0; list-style: none; }
   margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--accent); text-decoration: none;
 }
 .officer__link:hover, .officer__link:focus-visible { text-decoration: underline; }
+.homepage-snapshot {
+  display: flex; flex-direction: column; gap: 4px; width: 124px; margin-top: 2px;
+  color: var(--text-mute); font-size: 10px; font-weight: 700; line-height: 1.4;
+  text-decoration: none;
+}
+.homepage-snapshot img {
+  display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  border: 1px solid var(--line); border-radius: 6px;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.homepage-snapshot:hover img,
+.homepage-snapshot:focus-visible img {
+  transform: translateY(-1px); border-color: var(--accent);
+  box-shadow: 0 4px 12px rgba(20, 35, 75, .16);
+}
+.homepage-snapshot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .officer__text { margin: 10px 0 0; font-size: 13px; line-height: 1.8; color: var(--text-sub); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .officer__text.is-expanded { display: block; }
 .contact-list-label { color: var(--accent); font-weight: 700; }
