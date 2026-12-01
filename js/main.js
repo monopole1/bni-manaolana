@@ -30,6 +30,125 @@
   });
 })();
 
+// Search text in the page and move through highlighted matches.
+(function () {
+  var form = document.querySelector('.site-search');
+  var input = document.getElementById('site-search-input');
+  var status = form && form.querySelector('.site-search__status');
+  var content = document.body;
+  if (!form || !input || !status || !content) return;
+
+  var matches = [];
+  var currentIndex = -1;
+  var currentQuery = '';
+
+  function clearMatches() {
+    matches.forEach(function (match) {
+      if (match.parentNode) {
+        var parent = match.parentNode;
+        parent.replaceChild(document.createTextNode(match.textContent), match);
+        parent.normalize();
+      }
+    });
+    matches = [];
+    currentIndex = -1;
+  }
+
+  function setCurrentMatch(index) {
+    if (!matches.length) return;
+    currentIndex = (index + matches.length) % matches.length;
+    matches.forEach(function (match, matchIndex) {
+      match.classList.toggle('is-current', matchIndex === currentIndex);
+    });
+    var hiddenSection = matches[currentIndex].parentElement.closest('[hidden]');
+    if (hiddenSection) {
+      var toggle = document.querySelector('[aria-controls="' + hiddenSection.id + '"]');
+      if (toggle) toggle.click();
+    }
+    matches[currentIndex].scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'center'
+    });
+    status.textContent = matches.length + '件見つかりました（' + (currentIndex + 1) + '/' + matches.length + '）';
+  }
+
+  function search(query) {
+    clearMatches();
+    currentQuery = query;
+    if (!query) {
+      status.textContent = '検索する文字を入力してください。';
+      return;
+    }
+
+    var pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    var walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        var parent = node.parentElement;
+        if (!parent || !node.nodeValue.trim() ||
+            parent.closest('.site-header, script, style, noscript, template, audio[hidden], [aria-hidden="true"]')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var textNodes = [];
+    var node;
+    while ((node = walker.nextNode())) textNodes.push(node);
+
+    textNodes.forEach(function (textNode) {
+      var text = textNode.nodeValue;
+      var fragment = document.createDocumentFragment();
+      var lastIndex = 0;
+      var match;
+      pattern.lastIndex = 0;
+      while ((match = pattern.exec(text))) {
+        fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        var mark = document.createElement('mark');
+        mark.className = 'search-match';
+        mark.textContent = match[0];
+        fragment.appendChild(mark);
+        matches.push(mark);
+        lastIndex = match.index + match[0].length;
+      }
+      if (matches.length && lastIndex > 0) {
+        fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+        textNode.replaceWith(fragment);
+      }
+    });
+
+    if (!matches.length) {
+      status.textContent = '「' + query + '」は見つかりませんでした。';
+      return;
+    }
+    setCurrentMatch(0);
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var query = input.value.trim();
+    if (query && query === currentQuery && matches.length) {
+      setCurrentMatch(currentIndex + 1);
+      return;
+    }
+    search(query);
+  });
+
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && matches.length && input.value.trim() === currentQuery) {
+      event.preventDefault();
+      setCurrentMatch(currentIndex + (event.shiftKey ? -1 : 1));
+    }
+  });
+
+  input.addEventListener('input', function () {
+    if (input.value.trim() !== currentQuery) {
+      clearMatches();
+      currentQuery = '';
+      status.textContent = '';
+    }
+  });
+})();
+
 // ポッドキャストの音源は再生操作まで読み込まない
 (function () {
   var button = document.querySelector('.origin__play');
