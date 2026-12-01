@@ -30,6 +30,26 @@
   });
 })();
 
+// Show the back-to-top button after scrolling and hide it at the page top.
+(function () {
+  var button = document.querySelector('.back-to-top');
+  if (!button) return;
+
+  function updateVisibility() {
+    button.classList.toggle('is-visible', window.scrollY > 120);
+  }
+
+  window.addEventListener('scroll', updateVisibility, { passive: true });
+  updateVisibility();
+
+  button.addEventListener('click', function () {
+    window.scrollTo({
+      top: 0,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    });
+  });
+})();
+
 // Search text in the page and move through highlighted matches.
 (function () {
   var form = document.querySelector('.site-search');
