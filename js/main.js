@@ -390,7 +390,7 @@
 
     var company = card.querySelector('.member__company, .officer__company');
     var preview = document.createElement('a');
-    preview.className = 'homepage-snapshot';
+    preview.className = 'homepage-snapshot' + (imageName === 'suga-construction.jpg' ? ' homepage-snapshot--wide' : '');
     preview.href = homepageUrl;
     preview.target = '_blank';
     preview.rel = 'noopener noreferrer';
@@ -398,7 +398,7 @@
 
     var image = document.createElement('img');
     image.src = 'images/homepage-snapshots/' + imageName;
-    image.alt = company.textContent.trim() + 'のホームページスナップショット';
+    image.alt = company.textContent.trim() + (imageName === 'suga-construction.jpg' ? 'ホームページのメインビジュアル' : 'のホームページスナップショット');
     image.width = 480;
     image.height = 270;
     image.loading = 'lazy';

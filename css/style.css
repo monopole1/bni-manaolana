@@ -477,6 +477,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   border: 1px solid var(--line); border-radius: 6px;
   transition: border-color .2s, box-shadow .2s, transform .2s;
 }
+.homepage-snapshot--wide img { aspect-ratio: auto; object-fit: contain; }
 .homepage-snapshot:hover img,
 .homepage-snapshot:focus-visible img {
   transform: translateY(-1px); border-color: var(--accent);
