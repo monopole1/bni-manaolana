@@ -227,7 +227,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   align-items: center; gap: 72px;
 }
 .sparkle-logo-wrap { position: relative; }
-.hero__logo-wrap { width: 100%; max-width: 500px; }
+.hero__logo-wrap { width: 100%; max-width: 500px; cursor: pointer; }
+.hero__logo-wrap:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 8px; }
 .hero__logo { width: 100%; max-width: 500px; }
 .hero__logo-wrap.is-awaiting-surfer .hero__logo,
 .hero__logo-wrap.is-awaiting-surfer .logo-sparkle {

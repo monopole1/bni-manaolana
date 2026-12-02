@@ -294,12 +294,25 @@
   if (reducedMotion) return;
 
   logoWrap.classList.add('is-awaiting-surfer');
+  logoWrap.setAttribute('role', 'button');
+  logoWrap.setAttribute('tabindex', '0');
+  logoWrap.setAttribute('aria-label', 'トップ画像のサーフィン演出を再生');
   var surfer = document.createElement('img');
   surfer.src = 'images/logo-surfer.png';
   surfer.alt = '';
   surfer.setAttribute('aria-hidden', 'true');
+  var startTimer;
+  var landingTimer;
+  var flight;
 
-  window.setTimeout(function () {
+  function playSurfer() {
+    window.clearTimeout(startTimer);
+    window.clearTimeout(landingTimer);
+    if (flight) flight.cancel();
+    if (surfer.parentNode) surfer.parentNode.removeChild(surfer);
+    logoWrap.classList.remove('is-surfer-arrived');
+    logoWrap.classList.add('is-awaiting-surfer');
+
     var rect = logo.getBoundingClientRect();
     var surferSize = Math.max(150, rect.width * .7);
     var endX = rect.left + rect.width * .15;
@@ -310,7 +323,7 @@
     surfer.style.setProperty('--surfer-size', surferSize + 'px');
     document.body.appendChild(surfer);
 
-    var flight = surfer.animate([
+    flight = surfer.animate([
       { transform: 'translate3d(' + startX + 'px,' + startY + 'px,0) rotate(-13deg) scale(.78)', opacity: 0 },
       { transform: 'translate3d(' + (startX - window.innerWidth * .18) + 'px,' + (startY - 34) + 'px,0) rotate(-7deg) scale(.84)', opacity: 1, offset: .14 },
       { transform: 'translate3d(' + (endX + (startX - endX) * .54) + 'px,' + (startY + 18) + 'px,0) rotate(8deg) scale(.9)', opacity: 1, offset: .42 },
@@ -323,18 +336,30 @@
       easing: 'cubic-bezier(.2,.72,.18,1)',
       fill: 'forwards'
     });
+    var currentFlight = flight;
 
     // 着地少し前から完成ロゴを重ね、両者をクロスフェードさせる
-    window.setTimeout(function () {
+    landingTimer = window.setTimeout(function () {
+      if (flight !== currentFlight) return;
       logoWrap.classList.remove('is-awaiting-surfer');
       logoWrap.classList.add('is-surfer-arrived');
       surfer.classList.add('is-landing');
     }, 1760);
 
-    flight.onfinish = function () {
+    currentFlight.onfinish = function () {
+      if (flight !== currentFlight) return;
       if (surfer.parentNode) surfer.parentNode.removeChild(surfer);
+      flight = null;
     };
-  }, 2750);
+  }
+
+  logoWrap.addEventListener('click', playSurfer);
+  logoWrap.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    playSurfer();
+  });
+  startTimer = window.setTimeout(playSurfer, 2750);
 })();
 
 // 役職・メンバー情報を一元化し、追加分も含めて指定順に描画
