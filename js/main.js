@@ -359,7 +359,17 @@
   var groups = document.querySelectorAll('#team .officer-grid');
   [leadership, support, membership].forEach(function (list, i) { if (!groups[i]) { var g = document.createElement('div'); g.className = 'group'; g.innerHTML = '<div class="group-label"><h3>' + ['リーダーシップチーム','サポートチーム','メンバーシップ委員会'][i] + '</h3></div><ul class="officer-grid"></ul>'; document.querySelector('#team .container').appendChild(g); groups = document.querySelectorAll('#team .officer-grid'); } groups[i].replaceChildren.apply(groups[i], list.map(officer)); });
   var cats = { 'cat-food': ['ayabe'], 'cat-realestate': ['suga','ohashiTakao','watanabe','shiraishi','inaba'], 'cat-finance': ['watanabeShota'], 'cat-health': ['ijima'], 'cat-business': ['ohashiTomoko','hashimoto','kawata'] };
-  Object.keys(cats).forEach(function (id) { var grid = document.querySelector('#' + id + ' .member-grid'); if (!grid) return; grid.replaceChildren.apply(grid, cats[id].map(function (key) { var p = people[key], li = document.createElement('li'); li.className = 'member'; li.innerHTML = '<div class="member__head"><div class="photo"><img src="images/' + p.photo + '" alt="' + p.name + ' ' + p.category + '" width="136" height="136"></div><div class="member__info"><span class="member__tag">' + p.category + '</span><p class="member__name">' + p.name + '</p><p class="member__company">' + p.company + '</p></div></div>' + (p.url ? '<a class="member__link" href="' + p.url + '" target="_blank" rel="noopener noreferrer">ホームページ</a>' : '') + '<p class="member__text">' + p.text + '<br><span class="contact-list-label">コンタクトリスト</span><br>' + p.contact + '</p>'; return li; })); });
+  Object.keys(cats).forEach(function (id) {
+    var grid = document.querySelector('#' + id + ' .member-grid');
+    if (!grid) return;
+    grid.replaceChildren.apply(grid, cats[id].map(function (key) {
+      var p = people[key], li = document.createElement('li');
+      li.className = 'member';
+      li.dataset.homepage = p.url || '';
+      li.innerHTML = '<div class="member__head"><div class="photo"><img src="images/' + p.photo + '" alt="' + p.name + ' ' + p.category + '" width="136" height="136"></div><div class="member__info"><span class="member__tag">' + p.category + '</span><p class="member__name">' + p.name + '</p><p class="member__company">' + p.company + '</p></div></div><p class="member__text">' + p.text + '<br><span class="contact-list-label">コンタクトリスト</span><br>' + p.contact + '</p>';
+      return li;
+    }));
+  });
   var homepageSnapshots = {
     'https://taiko-densetsu.com/': 'taiko-densetsu.jpg',
     'https://tomoko-dreamtown.jp/': 'tomoko-dreamtown.jpg',
@@ -374,14 +384,16 @@
     'https://lit.link/uPYRV0vMhvZKXqU7Tdzq6Gk0AP52': 'ijima-laeeb-20261130.jpg'
   };
   document.querySelectorAll('#members .member, #team .officer').forEach(function (card) {
-    var link = card.querySelector('.member__link, .officer__link');
-    var imageName = link && homepageSnapshots[link.getAttribute('href')];
-    if (!link || !imageName) return;
+    var memberCard = card.matches('#members .member');
+    var link = memberCard ? null : card.querySelector('.officer__link');
+    var homepageUrl = memberCard ? card.dataset.homepage : link && link.getAttribute('href');
+    var imageName = homepageUrl && homepageSnapshots[homepageUrl];
+    if (!homepageUrl || !imageName) return;
 
     var company = card.querySelector('.member__company, .officer__company');
     var preview = document.createElement('a');
     preview.className = 'homepage-snapshot';
-    preview.href = link.href;
+    preview.href = homepageUrl;
     preview.target = '_blank';
     preview.rel = 'noopener noreferrer';
     preview.setAttribute('aria-label', company.textContent.trim() + 'のホームページを開く');
@@ -396,7 +408,11 @@
     var label = document.createElement('span');
     label.textContent = 'サイトをプレビュー';
     preview.append(image, label);
-    link.insertAdjacentElement('afterend', preview);
+    if (link) {
+      link.insertAdjacentElement('afterend', preview);
+    } else {
+      card.querySelector('.member__text').insertAdjacentElement('beforebegin', preview);
+    }
   });
   document.querySelectorAll('.js-read-more').forEach(function (button) { button.addEventListener('click', function () { var text = button.previousElementSibling; var expanded = text.classList.toggle('is-expanded'); button.setAttribute('aria-expanded', String(expanded)); button.textContent = expanded ? '閉じる' : 'もっと読む'; }); });
 })();
