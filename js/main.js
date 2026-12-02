@@ -383,10 +383,8 @@
     'https://qr.paps.jp/zbiPq': 'ayabe-store.jpg',
     'https://lit.link/uPYRV0vMhvZKXqU7Tdzq6Gk0AP52': 'ijima-laeeb-20261130.jpg'
   };
-  document.querySelectorAll('#members .member, #team .officer').forEach(function (card) {
-    var memberCard = card.matches('#members .member');
-    var link = memberCard ? null : card.querySelector('.officer__link');
-    var homepageUrl = memberCard ? card.dataset.homepage : link && link.getAttribute('href');
+  document.querySelectorAll('#members .member').forEach(function (card) {
+    var homepageUrl = card.dataset.homepage;
     var imageName = homepageUrl && homepageSnapshots[homepageUrl];
     if (!homepageUrl || !imageName) return;
 
@@ -408,11 +406,7 @@
     var label = document.createElement('span');
     label.textContent = 'サイトをプレビュー';
     preview.append(image, label);
-    if (link) {
-      link.insertAdjacentElement('afterend', preview);
-    } else {
-      card.querySelector('.member__text').insertAdjacentElement('beforebegin', preview);
-    }
+    card.querySelector('.member__text').insertAdjacentElement('beforebegin', preview);
   });
   document.querySelectorAll('.js-read-more').forEach(function (button) { button.addEventListener('click', function () { var text = button.previousElementSibling; var expanded = text.classList.toggle('is-expanded'); button.setAttribute('aria-expanded', String(expanded)); button.textContent = expanded ? '閉じる' : 'もっと読む'; }); });
 })();
