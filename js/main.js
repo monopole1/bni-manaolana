@@ -387,10 +387,11 @@
     var homepageUrl = card.dataset.homepage;
     var imageName = homepageUrl && homepageSnapshots[homepageUrl];
     if (!homepageUrl || !imageName) return;
+    var widePreview = imageName === 'suga-construction.jpg';
 
     var company = card.querySelector('.member__company, .officer__company');
     var preview = document.createElement('a');
-    preview.className = 'homepage-snapshot' + (imageName === 'suga-construction.jpg' ? ' homepage-snapshot--wide' : '');
+    preview.className = 'homepage-snapshot' + (widePreview ? ' homepage-snapshot--wide' : '');
     preview.href = homepageUrl;
     preview.target = '_blank';
     preview.rel = 'noopener noreferrer';
