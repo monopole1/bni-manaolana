@@ -109,7 +109,10 @@ function sendVisitorApplicationToScript(payload, recaptchaToken) {
           event.data.nonce !== nonce) {
         return;
       }
-      finish(null, event.data.success === true);
+      finish(null, {
+        success: event.data.success === true,
+        errorCode: typeof event.data.errorCode === 'string' ? event.data.errorCode : ''
+      });
     }
 
     window.addEventListener('message', handleMessage);
@@ -882,8 +885,10 @@ incrementHopeCount();
         website: data.get('website') || ''
       };
       var recaptchaToken = await getVisitorRecaptchaToken();
-      var sent = await sendVisitorApplicationToScript(payload, recaptchaToken);
-      if (!sent) throw new Error('Visitor application email was not sent');
+      var result = await sendVisitorApplicationToScript(payload, recaptchaToken);
+      if (!result.success) {
+        throw new Error('Visitor application email was not sent (' + (result.errorCode || 'unknown') + ')');
+      }
 
       form.hidden = true;
       if (success) success.hidden = false;

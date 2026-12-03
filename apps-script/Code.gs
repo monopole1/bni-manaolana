@@ -54,9 +54,25 @@ function doPost(e) {
 
     return responsePage_(nonce, true);
   } catch (error) {
-    console.error('Visitor application processing failed: ' + String(error && error.message || error));
-    return responsePage_(nonce, false);
+    const errorCode = classifyVisitorError_(error);
+    console.error('Visitor application processing failed (' + errorCode + '): ' + String(error && error.message || error));
+    return responsePage_(nonce, false, errorCode);
   }
+}
+
+function classifyVisitorError_(error) {
+  const message = String(error && error.message || error);
+  if (message === 'Application rate limit reached') return 'rate_limited';
+  if (message === 'The Apps Script owner must be the Top Admin account') return 'sender_account_mismatch';
+  if (message.indexOf('reCAPTCHA') !== -1) return 'recaptcha_failed';
+  if (message.indexOf('Firestore') !== -1 || message.indexOf('service account') !== -1) {
+    return 'admin_lookup_failed';
+  }
+  if (message.indexOf('Invalid') !== -1 || message.indexOf('Required') !== -1 ||
+      message.indexOf('Honeypot') !== -1) {
+    return 'invalid_application';
+  }
+  return 'mail_delivery_failed';
 }
 
 function authorizeVisitorMailer() {
@@ -233,11 +249,12 @@ function base64UrlEncodeBytes_(value) {
   return Utilities.base64EncodeWebSafe(value).replace(/=+$/g, '');
 }
 
-function responsePage_(nonce, success) {
+function responsePage_(nonce, success, errorCode) {
   const message = JSON.stringify({
     type: 'bni-visitor-application-response',
     nonce: nonce,
-    success: success
+    success: success,
+    errorCode: errorCode || ''
   });
   const html = '<!doctype html><html><head><meta charset="utf-8"></head><body>' +
     '<script>window.top.postMessage(' + message + ', "*");</script>' +
