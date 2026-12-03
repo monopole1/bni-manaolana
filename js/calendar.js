@@ -164,9 +164,14 @@ async function loginWith(provider, providerName) {
         'Firebaseの承認済みドメインに「' + window.location.hostname +
         '」を追加してください。';
     } else {
+      console.error('Firebase ' + providerName + ' login error:', error);
+      var responseDetails = error.customData && error.customData._tokenResponse
+        ? JSON.stringify(error.customData._tokenResponse)
+        : '';
       loginStatus.textContent = providerName + 'ログインに失敗しました。（' +
         (error.code || '不明なエラー') + '）' +
-        (error.message ? ' ' + error.message : '');
+        (error.message ? ' ' + error.message : '') +
+        (responseDetails ? ' ' + responseDetails : '');
     }
   }
 }
