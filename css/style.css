@@ -268,17 +268,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 .site-search__status:empty { display: none; }
 .search-match { background: #fff0a8; color: inherit; }
 .search-match.is-current { outline: 2px solid var(--accent); outline-offset: 2px; }
-.header-calendar-link {
+.header-calendar-link, .header-podcast-link {
   display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center;
   border: 1px solid var(--line); border-radius: 50%; color: var(--navy); background: #fff;
   text-decoration: none; transition: border-color .2s, color .2s, background-color .2s;
 }
-.header-calendar-link svg {
+.header-calendar-link svg, .header-podcast-link svg {
   width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round;
 }
-.header-calendar-link:hover,
-.header-calendar-link:focus-visible {
+.header-calendar-link:hover, .header-calendar-link:focus-visible,
+.header-podcast-link:hover, .header-podcast-link:focus-visible {
   border-color: var(--accent); background: var(--accent-tint); color: var(--accent);
 }
 
@@ -824,10 +824,11 @@ ul { margin: 0; padding: 0; list-style: none; }
   .brand__bni { font-size: 13px; }
   .site-header__inner { justify-content: flex-end; gap: 8px; }
   .brand { margin-right: auto; }
-  .site-search { flex-basis: clamp(160px, 24vw, 240px); }
+  .site-search { flex-basis: clamp(130px, 20vw, 210px); }
   .header-calendar-link { order: 3; margin-left: 4px; }
+  .header-podcast-link { order: 4; margin-left: 4px; }
 
-  .menu-toggle { display: block; order: 4; }
+  .menu-toggle { display: block; order: 5; }
   .gnav {
     position: fixed; top: var(--header-h); left: 0; right: 0;
     background: #fff; border-bottom: 1px solid var(--line);
@@ -861,13 +862,14 @@ ul { margin: 0; padding: 0; list-style: none; }
   :root { --gutter: 16px; --header-h: 108px; }
   .back-to-top { right: 16px; bottom: 16px; width: 48px; height: 48px; }
   .site-header__inner {
-    display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px 44px;
     grid-template-rows: 56px 40px; gap: 0 12px; padding: 4px 16px;
   }
   .brand { grid-column: 1; grid-row: 1; min-width: 0; }
   .site-search { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 40px; }
   .header-calendar-link { grid-column: 2; grid-row: 1; justify-self: end; }
-  .menu-toggle { grid-column: 3; grid-row: 1; justify-self: end; }
+  .header-podcast-link { grid-column: 3; grid-row: 1; justify-self: end; }
+  .menu-toggle { grid-column: 4; grid-row: 1; justify-self: end; }
   .sp-only { display: inline; }
   .pc-only { display: none; }
   .footer-info .footer-location__backgrounds { grid-template-columns: 1fr; }
