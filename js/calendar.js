@@ -166,8 +166,13 @@ googleLoginButton.addEventListener('click', () => loginWith(googleProvider, 'Goo
 facebookLoginButton.addEventListener('click', () => loginWith(facebookProvider, 'Facebook'));
 
 getRedirectResult(auth).catch((error) => {
+  console.error('Firebase redirect login error:', error);
   if (error.code === 'auth/unauthorized-domain') {
     loginStatus.textContent = 'このドメインはFirebaseの承認済みドメインに登録されていません。';
+  } else if (error.code === 'auth/internal-error') {
+    loginStatus.textContent =
+      'Googleログインの設定エラーです。Firebase AuthenticationでGoogleを有効化し、' +
+      'Web SDKのOAuthリダイレクト設定と承認済みドメインを確認してください。';
   } else if (error.code) {
     loginStatus.textContent = 'ログインを完了できませんでした。（' + error.code + '）';
   }
