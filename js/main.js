@@ -26,7 +26,7 @@ const hopeCounterElement = document.getElementById('logo-animation-counter');
 function renderHopeCount(count) {
   if (!hopeCounterElement) return;
   var safeCount = Number.isFinite(count) && count >= 0 ? count : 0;
-  hopeCounterElement.textContent = '希望 ' + safeCount.toLocaleString('ja-JP');
+  hopeCounterElement.textContent = safeCount.toLocaleString('ja-JP') + ' 希望';
   hopeCounterElement.setAttribute('aria-label', '全体の希望カウンター：' + safeCount.toLocaleString('ja-JP') + '回');
 }
 
