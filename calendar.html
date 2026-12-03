@@ -80,6 +80,22 @@
             <option value="毎年">毎年</option>
           </select>
         </label>
+        <label>
+          <span>色</span>
+          <select name="color">
+            <option value="blue">青</option>
+            <option value="red">赤</option>
+            <option value="orange">オレンジ</option>
+            <option value="yellow">黄</option>
+            <option value="green">緑</option>
+            <option value="purple">紫</option>
+            <option value="pink">ピンク</option>
+          </select>
+        </label>
+        <label>
+          <span>場所</span>
+          <input type="text" name="location" maxlength="150" placeholder="開催場所">
+        </label>
         <fieldset class="event-targets">
           <legend>対象者</legend>
           <div class="target-options">
@@ -90,9 +106,15 @@
             <label><input type="checkbox" name="targets" value="ゲスト">ゲスト</label>
           </div>
         </fieldset>
+        <label class="event-memo">
+          <span>メモ（ログインした閲覧者・管理者のみ閲覧できます）</span>
+          <textarea name="memo" rows="3" maxlength="1000" placeholder="補足事項"></textarea>
+        </label>
         <input type="hidden" name="id">
-        <button class="event-submit" type="submit">予定を保存</button>
-        <button class="event-cancel" id="event-cancel" type="button" hidden>キャンセル</button>
+        <div class="event-form__actions">
+          <button class="event-submit" type="submit">予定を保存</button>
+          <button class="event-cancel" id="event-cancel" type="button" hidden>キャンセル</button>
+        </div>
       </form>
     </section>
 

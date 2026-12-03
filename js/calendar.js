@@ -40,6 +40,7 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 const facebookProvider = new FacebookAuthProvider();
 
 const TOP_ADMIN_EMAIL = 'elrise.corp@gmail.com';
+const EVENT_COLORS = new Set(['blue', 'red', 'orange', 'yellow', 'green', 'purple', 'pink']);
 const grid = document.getElementById('calendar-grid');
 const title = document.getElementById('calendar-title');
 const eventList = document.getElementById('event-list');
@@ -66,6 +67,11 @@ let isTopAdmin = false;
 let adminAccessError = false;
 let adminUnsubscribe = null;
 let adminsCache = [];
+let privateDetailsUnsubscribe = null;
+let privateDetailsCache = new Map();
+let privateDetailsLoaded = false;
+let privateDetailsError = false;
+let activeEvent = null;
 
 function pad(value) {
   return String(value).padStart(2, '0');
@@ -81,6 +87,17 @@ function monthKey(date) {
 
 function emailKey(email) {
   return String(email || '').trim().toLowerCase();
+}
+
+function eventColor(item) {
+  return EVENT_COLORS.has(item.color) ? item.color : 'blue';
+}
+
+function formatStartTime(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
 }
 
 function formatDateTime(value) {
@@ -108,17 +125,28 @@ function occursOn(item, date) {
 }
 
 function showEventDetail(item) {
+  activeEvent = item;
   const dialog = document.getElementById('event-detail-dialog');
   const titleElement = document.getElementById('event-detail-title');
   const content = document.getElementById('event-detail-content');
   titleElement.textContent = item.title;
   content.textContent = '';
-  [
+  const rows = [
     ['開始', formatDateTime(item.start)],
     ['終了', formatDateTime(item.end)],
     ['対象者', (item.targets || []).join('・') || 'なし'],
     ['繰り返し', item.repeat || 'なし']
-  ].forEach(([label, value]) => {
+  ];
+  const privateDetails = privateDetailsCache.get(item.id);
+  if (!currentUser) {
+    rows.push(['場所・メモ', 'ログインすると閲覧できます。']);
+  } else if (!privateDetailsLoaded) {
+    rows.push(['場所・メモ', privateDetailsError ? '読み込めませんでした。' : '読み込み中…']);
+  } else if (privateDetails) {
+    if (privateDetails.location) rows.push(['場所', privateDetails.location]);
+    if (privateDetails.memo) rows.push(['メモ', privateDetails.memo]);
+  }
+  rows.forEach(([label, value]) => {
     const row = document.createElement('div');
     const term = document.createElement('dt');
     const detail = document.createElement('dd');
@@ -127,7 +155,7 @@ function showEventDetail(item) {
     row.append(term, detail);
     content.appendChild(row);
   });
-  if (typeof dialog.showModal === 'function') dialog.showModal();
+  if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
   else dialog.setAttribute('open', '');
 }
 
@@ -144,7 +172,9 @@ function setEditorVisible() {
   loginStatus.textContent = currentUser
     ? (adminAccessError
       ? '管理者権限を確認できませんでした。Firestoreのルールを確認してください。'
-      : (isAdmin ? currentUser.email + ' でログイン中' : '閲覧権限のみです。管理者アカウントでログインしてください。'))
+      : (privateDetailsError
+        ? '場所・メモを読み込めませんでした。Firestoreのルールを確認してください。'
+        : (isAdmin ? currentUser.email + ' でログイン中' : '閲覧権限のみです。管理者アカウントでログインしてください。')))
     : '';
   loginButton.textContent = currentUser ? 'ログアウト' : 'ログイン';
 }
@@ -294,12 +324,40 @@ onAuthStateChanged(auth, async (user) => {
     adminUnsubscribe();
     adminUnsubscribe = null;
   }
+  if (privateDetailsUnsubscribe) {
+    privateDetailsUnsubscribe();
+    privateDetailsUnsubscribe = null;
+  }
   adminsCache = [];
+  privateDetailsCache = new Map();
+  privateDetailsLoaded = false;
+  privateDetailsError = false;
   adminAccessError = false;
   currentUser = user;
+  if (activeEvent && document.getElementById('event-detail-dialog').open) {
+    showEventDetail(activeEvent);
+  }
   isTopAdmin = Boolean(user && emailKey(user.email) === TOP_ADMIN_EMAIL);
   isAdmin = isTopAdmin;
   setEditorVisible();
+  if (user) {
+    privateDetailsUnsubscribe = onSnapshot(collection(db, 'calendarPrivateDetails'), (snapshot) => {
+      privateDetailsCache = new Map(snapshot.docs.map((detailDoc) => [detailDoc.id, detailDoc.data()]));
+      privateDetailsLoaded = true;
+      render();
+      if (activeEvent && document.getElementById('event-detail-dialog').open) {
+        showEventDetail(activeEvent);
+      }
+    }, (error) => {
+      console.error('Failed to load private calendar details:', error);
+      privateDetailsError = true;
+      privateDetailsLoaded = true;
+      setEditorVisible();
+      if (activeEvent && document.getElementById('event-detail-dialog').open) {
+        showEventDetail(activeEvent);
+      }
+    });
+  }
   if (user && !isTopAdmin && user.email) {
     try {
       const adminSnapshot = await getDoc(doc(db, 'calendarAdmins', emailKey(user.email)));
@@ -364,6 +422,9 @@ eventForm.addEventListener('submit', async (event) => {
   const startValue = String(formData.get('start') || '');
   const endValue = String(formData.get('end') || '');
   const repeatValue = String(formData.get('repeat') || 'なし');
+  const colorValue = String(formData.get('color') || 'blue');
+  const locationValue = String(formData.get('location') || '').trim();
+  const memoValue = String(formData.get('memo') || '').trim();
   const targets = formData.getAll('targets');
   if (!titleValue || !startValue || !endValue || !targets.length) {
     window.alert('タイトル、開始・終了日時、対象者をすべて入力してください。');
@@ -371,6 +432,10 @@ eventForm.addEventListener('submit', async (event) => {
   }
   if (new Date(endValue) < new Date(startValue)) {
     window.alert('終了日時は開始日時より後にしてください。');
+    return;
+  }
+  if (!EVENT_COLORS.has(colorValue)) {
+    window.alert('色を選択してください。');
     return;
   }
 
@@ -381,6 +446,7 @@ eventForm.addEventListener('submit', async (event) => {
     start: startValue,
     end: endValue,
     repeat: repeatValue,
+    color: colorValue,
     targets,
     updatedAt: serverTimestamp(),
     updatedBy: {
@@ -389,11 +455,23 @@ eventForm.addEventListener('submit', async (event) => {
       name: currentUser.displayName || ''
     }
   };
+  const privateRecord = {
+    location: locationValue,
+    memo: memoValue,
+    updatedAt: serverTimestamp(),
+    updatedBy: currentUser.uid
+  };
   const eventRef = doc(db, 'calendarEvents', record.id);
+  const privateDetailsRef = doc(db, 'calendarPrivateDetails', record.id);
   const before = id ? eventsCache.find((item) => item.id === id) || null : null;
   try {
     const batch = writeBatch(db);
     batch.set(eventRef, record, { merge: true });
+    if (locationValue || memoValue) {
+      batch.set(privateDetailsRef, privateRecord);
+    } else {
+      batch.delete(privateDetailsRef);
+    }
     await batch.commit();
     await saveAudit(id ? 'edit' : 'create', before, record);
     clearEventForm();
@@ -406,7 +484,10 @@ async function deleteEvent(item) {
   if (!isAdmin || !currentUser) return;
   if (!window.confirm('この予定を削除しますか？')) return;
   try {
-    await deleteDoc(doc(db, 'calendarEvents', item.id));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'calendarEvents', item.id));
+    batch.delete(doc(db, 'calendarPrivateDetails', item.id));
+    await batch.commit();
     await saveAudit('delete', item, null);
     clearEventForm();
   } catch (error) {
@@ -430,7 +511,7 @@ function renderList() {
 
   events.forEach((item) => {
     const row = document.createElement('article');
-    row.className = 'event-list-item';
+    row.className = 'event-list-item event-list-item--' + eventColor(item);
     const time = document.createElement('time');
     time.dateTime = item.start;
     time.textContent = formatDateTime(item.start) + '〜' + formatDateTime(item.end);
@@ -455,6 +536,10 @@ function renderList() {
         eventForm.elements.start.value = item.start;
         eventForm.elements.end.value = item.end;
         eventForm.elements.repeat.value = item.repeat || 'なし';
+        eventForm.elements.color.value = eventColor(item);
+        const privateDetails = privateDetailsCache.get(item.id);
+        eventForm.elements.location.value = privateDetails?.location || '';
+        eventForm.elements.memo.value = privateDetails?.memo || '';
         eventForm.elements.id.value = item.id;
         Array.from(eventForm.elements.targets).forEach((checkbox) => {
           checkbox.checked = (item.targets || []).includes(checkbox.value);
@@ -503,8 +588,14 @@ function renderCalendar() {
       .sort((a, b) => (a.start || '').localeCompare(b.start || ''));
     dayEvents.slice(0, 3).forEach((item) => {
       const label = document.createElement('span');
-      label.className = 'calendar-event';
-      label.textContent = item.title;
+      label.className = 'calendar-event calendar-event--' + eventColor(item);
+      const eventTitle = document.createElement('span');
+      eventTitle.className = 'calendar-event__title';
+      eventTitle.textContent = item.title;
+      const eventTime = document.createElement('span');
+      eventTime.className = 'calendar-event__time';
+      eventTime.textContent = formatStartTime(item.start);
+      label.append(eventTitle, eventTime);
       label.title = item.title + '\n開始：' + formatDateTime(item.start) +
         '\n終了：' + formatDateTime(item.end) +
         '\n対象：' + (item.targets || []).join('・');
