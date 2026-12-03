@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /calendar.html
 
 Sitemap: https://monopole1.github.io/bni-manaolana/sitemap.xml

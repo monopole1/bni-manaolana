@@ -82,7 +82,7 @@
         <li><a href="#team">役職紹介</a></li>
         <li><a href="#members">メンバー紹介</a></li>
         <li><a href="#recruit">募集カテゴリー</a></li>
-        <li><a class="gnav__cta" href="#recruit">見学のお申し込み</a></li>
+        <li><button class="gnav__cta visitor-trigger" type="button">見学のお申し込み</button></li>
       </ul>
     </nav>
   </div>
@@ -101,7 +101,7 @@
         <h1 class="hero__title"><span class="nowrap">希望を、つなぐ。</span><br><span class="nowrap">ビジネスを、<em>共に</em>育てる。</span></h1>
         <p class="hero__lead">“Mana’olana（マナオラナ）”はハワイ語で「希望」。<br class="pc-only">信頼で結ばれた仲間が互いのビジネスを紹介し合い、<br class="pc-only">より明るい明日を共につくるBNIチャプターです。</p>
         <div class="hero__actions">
-          <a class="btn btn--primary" href="#recruit">ビジター見学</a>
+          <button class="btn btn--primary visitor-trigger" type="button">ビジター見学</button>
           <a class="btn btn--outline" href="#members">メンバーを見る</a>
           <a class="btn btn--primary footer-location__zoom" href="https://bnionline.zoom.us/j/6017985458?pwd=cAnMCyCN8bXCuq97ZTXAWsIOAabzzX.1&amp;omn=96137797664" target="_blank" rel="noopener noreferrer" aria-label="Zoomでチャプターミーティングに参加（新しいタブで開きます）">Zoomで参加</a>
         </div>
@@ -618,7 +618,7 @@
         </div>
         <div class="director__text">
           <p><strong>BNI Mana’olana（マナオラナ）チャプター</strong>は、千葉京葉リージョンを拠点に活動する異業種交流組織です。ハワイ語で「希望」を意味する“Mana’olana”の名の通り、信頼で結ばれた仲間が互いのビジネスを高め合い、より明るい未来を共につくることを目指しています。</p>
-          <p>世界最大級のビジネスリファーラル組織BNIの根幹理念である「Givers Gain®（与える者は与えられる）」のもと、建築・不動産、金融、IT、行政書士、生活サポートなど多様な分野のプロフェッショナルが集結。毎週水曜日の朝（6:30〜8:00）に定例ミーティングを開催し、互いの事業に対する深い理解と信頼関係を築きながら、価値あるビジネスの紹介（リファーラル）を生み出しています。</p>
+          <p>世界最大級のビジネスリファーラル組織BNIの根幹理念である「Givers Gain®（与える者は与えられる）」のもと、建築・不動産、金融、IT、行政書士、生活サポートなど多様な分野のプロフェッショナルが集結。毎週水曜日の朝（6:45〜8:30）に定例ミーティングを開催し、互いの事業に対する深い理解と信頼関係を築きながら、価値あるビジネスの紹介（リファーラル）を生み出しています。</p>
           <p>1チャプター1業種1名という原則により、メンバー同士が競合することなく質の高い協力体制を構築できる点も大きな特徴です。現在も新たな仲間とともにビジネスを拡大すべく、さまざまなカテゴリーで新規メンバーを募集しています。ビジネスの可能性を広げたい事業者様のご参加・見学をお待ちしております。</p>
         </div>
       </div>
@@ -705,6 +705,126 @@
 
 </main>
 
+<dialog class="visitor-dialog" id="visitor-dialog" aria-labelledby="visitor-title">
+  <div class="visitor-dialog__header">
+    <div>
+      <p class="eyebrow">VISITOR APPLICATION</p>
+      <h2 id="visitor-title">ビジター見学の申込</h2>
+    </div>
+    <button class="visitor-dialog__close" type="button" aria-label="閉じる">&times;</button>
+  </div>
+
+  <form class="visitor-form" id="visitor-form" novalidate>
+    <fieldset class="visitor-field visitor-field--full">
+      <legend class="visitor-label">参加希望日<em>必須</em></legend>
+      <div class="visitor-event-list" id="visitor-event-list"></div>
+      <p class="visitor-error" data-error-for="event"></p>
+    </fieldset>
+
+    <div class="visitor-row">
+      <label class="visitor-field">
+        <span class="visitor-label">お名前<em>必須</em></span>
+        <input type="text" name="name" autocomplete="name" placeholder="例）マナオラナ 太郎">
+        <span class="visitor-error" data-error-for="name"></span>
+      </label>
+      <label class="visitor-field">
+        <span class="visitor-label">ふりがな<em>必須</em></span>
+        <input type="text" name="kana" autocomplete="off" placeholder="例）まなおらな たろう">
+        <span class="visitor-error" data-error-for="kana"></span>
+      </label>
+    </div>
+
+    <div class="visitor-row">
+      <label class="visitor-field">
+        <span class="visitor-label">会社名・屋号<em>必須</em></span>
+        <input type="text" name="company" autocomplete="organization">
+        <span class="visitor-error" data-error-for="company"></span>
+      </label>
+      <label class="visitor-field">
+        <span class="visitor-label">役職</span>
+        <input type="text" name="title" autocomplete="organization-title">
+      </label>
+    </div>
+
+    <label class="visitor-field">
+      <span class="visitor-label">業種・お仕事の内容<em>必須</em></span>
+      <textarea name="business" rows="3" placeholder="例）中小企業向けに、Web制作をしています"></textarea>
+      <span class="visitor-error" data-error-for="business"></span>
+    </label>
+
+    <div class="visitor-row">
+      <label class="visitor-field">
+        <span class="visitor-label">メールアドレス<em>必須</em></span>
+        <input type="email" name="email" autocomplete="email" inputmode="email">
+        <span class="visitor-error" data-error-for="email"></span>
+      </label>
+      <label class="visitor-field">
+        <span class="visitor-label">携帯電話番号<em>必須</em></span>
+        <input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="例）090-1234-5678">
+        <span class="visitor-error" data-error-for="phone"></span>
+      </label>
+    </div>
+
+    <label class="visitor-field">
+      <span class="visitor-label">ホームページ<em>必須</em></span>
+      <input type="text" name="homepage" autocomplete="url" inputmode="url" placeholder="例）https://example.co.jp">
+      <span class="visitor-hint">お持ちでない方は「なし」とご入力ください。</span>
+      <span class="visitor-error" data-error-for="homepage"></span>
+    </label>
+
+    <label class="visitor-field">
+      <span class="visitor-label">ご紹介者<em>必須</em></span>
+      <select name="inviter">
+        <option value="">選択してください</option>
+        <option value="このサイトを見て">このサイトを見て</option>
+        <option value="その他">その他</option>
+      </select>
+      <span class="visitor-error" data-error-for="inviter"></span>
+    </label>
+
+    <fieldset class="visitor-field visitor-field--full">
+      <legend class="visitor-label">BNIのご経験<em>必須</em></legend>
+      <div class="visitor-options">
+        <label><input type="radio" name="experience" value="はじめて"> はじめて</label>
+        <label><input type="radio" name="experience" value="他のチャプターを見学したことがある"> 他のチャプターを見学したことがある</label>
+        <label><input type="radio" name="experience" value="以前メンバーだった"> 以前メンバーだった</label>
+      </div>
+      <p class="visitor-error" data-error-for="experience"></p>
+    </fieldset>
+
+    <fieldset class="visitor-field visitor-field--full">
+      <legend class="visitor-label">つながりたい職種（複数可）</legend>
+      <div class="visitor-options visitor-options--grid">
+        <label><input type="checkbox" name="want" value="士業"> 士業</label>
+        <label><input type="checkbox" name="want" value="保険業"> 保険業</label>
+        <label><input type="checkbox" name="want" value="不動産業"> 不動産業</label>
+        <label><input type="checkbox" name="want" value="飲食業"> 飲食業</label>
+        <label><input type="checkbox" name="want" value="医療・健康"> 医療・健康</label>
+        <label><input type="checkbox" name="want" value="IT・Web"> IT・Web</label>
+      </div>
+      <input type="text" name="wantOther" placeholder="その他">
+    </fieldset>
+
+    <label class="visitor-field">
+      <span class="visitor-label">ご質問・ご要望</span>
+      <textarea name="message" rows="3"></textarea>
+    </label>
+
+    <div class="visitor-consents">
+      <label><input type="checkbox" name="selfEntry" value="はい"> 申込者本人が入力しています</label>
+      <p class="visitor-error" data-error-for="selfEntry"></p>
+      <label><input type="checkbox" name="privacy" value="はい"> 入力した情報を、定例会のご案内と受付に使うことに同意します</label>
+      <p class="visitor-error" data-error-for="privacy"></p>
+    </div>
+
+    <button type="submit" class="visitor-submit">申し込む</button>
+  </form>
+  <div class="visitor-success" id="visitor-success" hidden>
+    <h3>申し込み内容をメール作成画面へ渡しました</h3>
+    <p>メール作成画面の内容をご確認の上、送信してください。</p>
+  </div>
+</dialog>
+
 <footer class="site-footer">
   <div class="footer-ocean-reveal" aria-hidden="true">
     <span class="footer-ocean-reveal__foam"></span>
@@ -721,7 +841,20 @@
     <dl class="footer-info">
       <div><dt>所属リージョン</dt><dd>千葉京葉リージョン</dd></div>
       <div><dt>発足</dt><dd>2024年10月16日</dd></div>
-      <div><dt>チャプターミーティング</dt><dd>毎週水曜日 6:30〜8:00</dd></div>
+      <div><dt>チャプターミーティング</dt><dd>毎週水曜日 6:45〜8:30</dd></div>
+      <div class="footer-calendar">
+        <dt>カレンダー</dt>
+        <dd>
+          <a class="footer-calendar__link" href="calendar.html" aria-label="チャプターカレンダーを開く">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+              <path d="M16 3v4M8 3v4M3 10h18"></path>
+              <path d="M7 14h3v3H7z"></path>
+            </svg>
+            <span>カレンダー</span>
+          </a>
+        </dd>
+      </div>
       <div class="footer-location">
         <dt>開催場所</dt>
         <dd>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=()">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'">
+  <title>チャプターカレンダー｜BNI Mana'olana</title>
+  <link rel="icon" href="images/emblem.webp">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/calendar.css">
+</head>
+<body class="calendar-page">
+  <header class="calendar-header">
+    <a class="brand" href="index.html" aria-label="BNI Mana'olana トップへ">
+      <img src="images/emblem.webp" alt="" width="56" height="49">
+      <span class="brand__text">
+        <span class="brand__bni">BNI</span>
+        <span class="brand__name">Mana’olana Chapter</span>
+      </span>
+    </a>
+    <a class="calendar-home-link" href="index.html">トップへ戻る</a>
+  </header>
+
+  <main class="calendar-main">
+    <div class="calendar-toolbar">
+      <button class="calendar-nav" id="prev-month" type="button" aria-label="前の月">&lsaquo;</button>
+      <h1 id="calendar-title">カレンダー</h1>
+      <button class="calendar-nav" id="next-month" type="button" aria-label="次の月">&rsaquo;</button>
+      <button class="calendar-today" id="today-month" type="button">今月</button>
+    </div>
+
+    <section class="calendar-layout" aria-label="チャプター予定">
+      <div class="calendar-wrap">
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+        </div>
+        <div class="calendar-grid" id="calendar-grid" role="grid" aria-label="月カレンダー"></div>
+      </div>
+
+      <aside class="calendar-editor" aria-labelledby="event-editor-title">
+        <div class="calendar-editor__head">
+          <h2 id="event-editor-title">予定を登録</h2>
+          <button class="calendar-lock-toggle" id="lock-toggle" type="button">ログイン</button>
+        </div>
+
+        <form class="calendar-password" id="calendar-password" autocomplete="off" hidden>
+          <label for="calendar-password-input">GitHub PAT（管理者用）</label>
+          <div class="password-row">
+            <input id="calendar-password-input" type="password" autocomplete="new-password" maxlength="64" required>
+            <button type="submit">解除</button>
+          </div>
+          <input class="calendar-honeypot" type="text" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p class="calendar-status" id="password-status" role="alert"></p>
+        </form>
+
+        <form class="event-form" id="event-form" hidden>
+          <label>
+            <span>タイトル</span>
+            <input type="text" name="title" maxlength="100" required placeholder="予定のタイトル">
+          </label>
+          <label>
+            <span>開始日時</span>
+            <input type="datetime-local" name="start" required>
+          </label>
+          <label>
+            <span>終了日時</span>
+            <input type="datetime-local" name="end" required>
+          </label>
+          <label>
+            <span>繰り返し</span>
+            <select name="repeat">
+              <option value="なし">繰り返しなし</option>
+              <option value="毎日">毎日</option>
+              <option value="毎週">毎週</option>
+              <option value="毎月">毎月</option>
+              <option value="毎年">毎年</option>
+            </select>
+          </label>
+          <fieldset>
+            <legend>対象者</legend>
+            <div class="target-options">
+              <label><input type="checkbox" name="targets" value="メンバー">メンバー</label>
+              <label><input type="checkbox" name="targets" value="ディレクター">ディレクター</label>
+              <label><input type="checkbox" name="targets" value="サポーター">サポーター</label>
+              <label><input type="checkbox" name="targets" value="ビジター">ビジター</label>
+              <label><input type="checkbox" name="targets" value="ゲスト">ゲスト</label>
+            </div>
+          </fieldset>
+          <input type="hidden" name="id">
+          <button class="event-submit" type="submit">予定を保存</button>
+          <button class="event-cancel" id="event-cancel" type="button" hidden>キャンセル</button>
+        </form>
+      </aside>
+    </section>
+
+    <section class="event-list-section" aria-labelledby="event-list-title">
+      <h2 id="event-list-title">この月の予定</h2>
+      <div id="event-list" class="event-list"></div>
+    </section>
+  </main>
+
+  <dialog class="event-detail-dialog" id="event-detail-dialog" aria-labelledby="event-detail-title">
+    <div class="event-detail-dialog__head">
+      <h2 id="event-detail-title"></h2>
+      <button type="button" id="event-detail-close" aria-label="閉じる">&times;</button>
+    </div>
+    <dl id="event-detail-content"></dl>
+  </dialog>
+
+  <script src="js/calendar.js"></script>
+</body>
+</html>

@@ -545,3 +545,170 @@
     }, reducedMotion ? 500 : 2600);
   }, 40);
 })();
+
+// ビジター見学申込フォーム
+(function () {
+  var dialog = document.getElementById('visitor-dialog');
+  var form = document.getElementById('visitor-form');
+  var eventList = document.getElementById('visitor-event-list');
+  var success = document.getElementById('visitor-success');
+  var closeButton = dialog && dialog.querySelector('.visitor-dialog__close');
+  if (!dialog || !form || !eventList) return;
+
+  function nextWednesdays(count) {
+    var dates = [];
+    var date = new Date();
+    date.setHours(6, 30, 0, 0);
+    var daysUntilWednesday = (3 - date.getDay() + 7) % 7;
+    date.setDate(date.getDate() + daysUntilWednesday);
+    if (date <= new Date()) date.setDate(date.getDate() + 7);
+    for (var i = 0; i < count; i++) {
+      dates.push(new Date(date));
+      date.setDate(date.getDate() + 7);
+    }
+    return dates;
+  }
+
+  nextWednesdays(4).forEach(function (date) {
+    var label = document.createElement('label');
+    label.className = 'visitor-event';
+    var value = date.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }) + ' 6:45〜8:30';
+    label.innerHTML = '<input type="radio" name="event" value="' + value + '"><strong>' +
+      date.toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short' }) +
+      '</strong><span>6:45〜8:30（Zoom）</span>';
+    eventList.appendChild(label);
+  });
+
+  function cleanName(element) {
+    var clone = element.cloneNode(true);
+    clone.querySelectorAll('rt').forEach(function (rubyText) {
+      rubyText.remove();
+    });
+    return clone.textContent.trim().replace(/\s+/g, ' ');
+  }
+
+  function getNames(selectors) {
+    var names = [];
+    document.querySelectorAll(selectors).forEach(function (element) {
+      var name = cleanName(element);
+      if (!name || /^\[.+\]$/.test(name) || names.indexOf(name) !== -1) return;
+      names.push(name);
+    });
+    return names;
+  }
+
+  var inviterSelect = form.elements.inviter;
+  [
+    { label: 'メンバー一覧', names: getNames('#members .member__name') },
+    { label: 'サポーター一覧', names: getNames('#chapter-supporters .officer__name') },
+    {
+      label: 'ディレクター',
+      names: getNames('.director__photo figcaption').map(function (name) {
+        return name.replace(/^Director\s*/i, '').trim();
+      })
+    }
+  ].forEach(function (group) {
+    if (!group.names.length) return;
+    var optgroup = document.createElement('optgroup');
+    optgroup.label = group.label;
+    group.names.forEach(function (name) {
+      var option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      optgroup.appendChild(option);
+    });
+    inviterSelect.appendChild(optgroup);
+  });
+
+  function openDialog() {
+    if (form) form.hidden = false;
+    if (success) success.hidden = true;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
+  document.querySelectorAll('.visitor-trigger').forEach(function (button) {
+    button.addEventListener('click', openDialog);
+  });
+
+  var recruitButton = document.querySelector('.recruit .btn');
+  if (recruitButton) {
+    recruitButton.classList.add('visitor-trigger');
+    recruitButton.addEventListener('click', function (event) {
+      event.preventDefault();
+      openDialog();
+    });
+  }
+
+  if (closeButton) closeButton.addEventListener('click', function () { dialog.close(); });
+  dialog.addEventListener('click', function (event) {
+    if (event.target === dialog) dialog.close();
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var data = new FormData(form);
+    var valid = true;
+
+    form.querySelectorAll('[data-error-for]').forEach(function (error) {
+      error.textContent = '';
+    });
+    form.querySelectorAll('.is-invalid').forEach(function (field) { field.classList.remove('is-invalid'); });
+
+    function setError(name, message) {
+      var error = form.querySelector('[data-error-for="' + name + '"]');
+      if (error) error.textContent = message;
+      valid = false;
+    }
+
+    ['name', 'kana', 'company', 'business', 'email', 'phone', 'homepage', 'inviter'].forEach(function (name) {
+      var field = form.elements[name];
+      if (!field || !field.value.trim()) {
+        setError(name, '入力してください。');
+        if (field) field.classList.add('is-invalid');
+      }
+    });
+
+    if (!data.get('event')) setError('event', '参加希望日を選択してください。');
+    if (!data.get('experience')) setError('experience', 'BNIのご経験を選択してください。');
+    if (!form.elements.selfEntry.checked) setError('selfEntry', '申込者本人であることにチェックを入れてください。');
+    if (!form.elements.privacy.checked) setError('privacy', '個人情報の利用に同意してください。');
+
+    var email = form.elements.email;
+    if (email.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
+      setError('email', '正しいメールアドレスを入力してください。');
+      email.classList.add('is-invalid');
+    }
+    if (!valid) {
+      var firstError = form.querySelector('.visitor-error:not(:empty)');
+      if (firstError) firstError.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+
+    var wants = data.getAll('want');
+    if (data.get('wantOther')) wants.push(data.get('wantOther'));
+    var lines = [
+      '【ビジター見学申し込み】',
+      '参加希望日：' + data.get('event'),
+      'お名前：' + data.get('name'),
+      'ふりがな：' + data.get('kana'),
+      '会社名・屋号：' + data.get('company'),
+      '役職：' + (data.get('title') || ''),
+      '業種・お仕事の内容：' + data.get('business'),
+      'メールアドレス：' + data.get('email'),
+      '携帯電話番号：' + data.get('phone'),
+      'ホームページ：' + data.get('homepage'),
+      'ご紹介者：' + data.get('inviter'),
+      'BNIのご経験：' + data.get('experience'),
+      'つながりたい職種：' + (wants.join('、') || 'なし'),
+      'ご質問・ご要望：' + (data.get('message') || 'なし')
+    ];
+
+    window.location.href = 'mailto:elrise.corp@gmail.com?subject=' +
+      encodeURIComponent('【BNI Mana’olana】ビジター見学申し込み') +
+      '&body=' + encodeURIComponent(lines.join('\n'));
+
+    form.hidden = true;
+    if (success) success.hidden = false;
+  });
+})();
