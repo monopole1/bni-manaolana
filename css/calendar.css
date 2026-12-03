@@ -125,6 +125,9 @@
 .event-detail-dialog dl div:last-child { border-bottom:0; }
 .event-detail-dialog dt { color:var(--text-mute); }
 .event-detail-dialog dd { margin:0; }
+.event-detail-dialog__actions { display:flex; justify-content:flex-end; padding:0 20px 20px; }
+.event-detail-dialog__actions[hidden] { display:none; }
+.event-occurrence-delete { min-height:40px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:700; padding:0 16px; cursor:pointer; }
 .calendar-event[title] { cursor:pointer; }
 @media (max-width: 900px) {
   .event-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }

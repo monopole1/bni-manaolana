@@ -13,9 +13,11 @@ import {
   getFirestore,
   collection,
   doc,
+  arrayUnion,
   getDoc,
   setDoc,
   deleteDoc,
+  updateDoc,
   addDoc,
   onSnapshot,
   serverTimestamp,
@@ -45,6 +47,8 @@ const grid = document.getElementById('calendar-grid');
 const title = document.getElementById('calendar-title');
 const eventList = document.getElementById('event-list');
 const eventForm = document.getElementById('event-form');
+const occurrenceDeleteButton = document.getElementById('delete-event-occurrence');
+const occurrenceActions = document.getElementById('event-detail-actions');
 const cancelButton = document.getElementById('event-cancel');
 const loginButton = document.getElementById('lock-toggle');
 const loginStatus = document.getElementById('login-status');
@@ -72,6 +76,7 @@ let privateDetailsCache = new Map();
 let privateDetailsLoaded = false;
 let privateDetailsError = false;
 let activeEvent = null;
+let activeOccurrenceDate = null;
 
 function pad(value) {
   return String(value).padStart(2, '0');
@@ -109,11 +114,24 @@ function formatDateTime(value) {
   });
 }
 
+function occurrenceDateTime(value, originalStart, occurrenceDate) {
+  const date = new Date(value);
+  const start = new Date(originalStart);
+  const [year, month, day] = occurrenceDate.split('-').map(Number);
+  if ([date, start].some((value) => Number.isNaN(value.getTime())) ||
+      [year, month, day].some((value) => !Number.isInteger(value))) return value;
+  const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const eventDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayOffset = Math.round((eventDay - startDay) / 86400000);
+  return new Date(year, month - 1, day + dayOffset, date.getHours(), date.getMinutes(), date.getSeconds());
+}
+
 function occursOn(item, date) {
   if (!item.start) return false;
   const start = new Date(item.start);
   const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   if (Number.isNaN(start.getTime())) return false;
+  if (Array.isArray(item.excludedDates) && item.excludedDates.includes(dateKey(target))) return false;
   const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
   if (target < startDay) return false;
   if (!item.repeat || item.repeat === 'なし') return dateKey(start) === dateKey(target);
@@ -124,16 +142,32 @@ function occursOn(item, date) {
   return false;
 }
 
-function showEventDetail(item) {
+function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
   activeEvent = item;
+  activeOccurrenceDate = occurrenceDate;
   const dialog = document.getElementById('event-detail-dialog');
   const titleElement = document.getElementById('event-detail-title');
   const content = document.getElementById('event-detail-content');
   titleElement.textContent = item.title;
   content.textContent = '';
+  const isRecurring = item.repeat && item.repeat !== 'なし';
+  const occurrence = new Date(occurrenceDate + 'T00:00:00');
+  occurrenceDeleteButton.hidden = !isAdmin || !isRecurring ||
+    Number.isNaN(occurrence.getTime()) || !occursOn(item, occurrence);
+  occurrenceActions.hidden = occurrenceDeleteButton.hidden;
+  if (!occurrenceDeleteButton.hidden) {
+    occurrenceDeleteButton.textContent =
+      occurrence.toLocaleDateString('ja-JP') + ' の回だけ削除';
+  }
+  const startValue = isRecurring
+    ? occurrenceDateTime(item.start, item.start, occurrenceDate)
+    : item.start;
+  const endValue = isRecurring
+    ? occurrenceDateTime(item.end, item.start, occurrenceDate)
+    : item.end;
   const rows = [
-    ['開始', formatDateTime(item.start)],
-    ['終了', formatDateTime(item.end)],
+    ['開始', formatDateTime(startValue)],
+    ['終了', formatDateTime(endValue)],
     ['対象者', (item.targets || []).join('・') || 'なし'],
     ['繰り返し', item.repeat || 'なし']
   ];
@@ -335,7 +369,7 @@ onAuthStateChanged(auth, async (user) => {
   adminAccessError = false;
   currentUser = user;
   if (activeEvent && document.getElementById('event-detail-dialog').open) {
-    showEventDetail(activeEvent);
+    showEventDetail(activeEvent, activeOccurrenceDate);
   }
   isTopAdmin = Boolean(user && emailKey(user.email) === TOP_ADMIN_EMAIL);
   isAdmin = isTopAdmin;
@@ -346,7 +380,7 @@ onAuthStateChanged(auth, async (user) => {
       privateDetailsLoaded = true;
       render();
       if (activeEvent && document.getElementById('event-detail-dialog').open) {
-        showEventDetail(activeEvent);
+        showEventDetail(activeEvent, activeOccurrenceDate);
       }
     }, (error) => {
       console.error('Failed to load private calendar details:', error);
@@ -354,7 +388,7 @@ onAuthStateChanged(auth, async (user) => {
       privateDetailsLoaded = true;
       setEditorVisible();
       if (activeEvent && document.getElementById('event-detail-dialog').open) {
-        showEventDetail(activeEvent);
+        showEventDetail(activeEvent, activeOccurrenceDate);
       }
     });
   }
@@ -495,6 +529,47 @@ async function deleteEvent(item) {
   }
 }
 
+async function deleteEventOccurrence(item, occurrenceDate) {
+  if (!isAdmin || !currentUser || !item.repeat || item.repeat === 'なし') return;
+  const existingExcludedDates = Array.isArray(item.excludedDates) ? item.excludedDates : [];
+  if (existingExcludedDates.includes(occurrenceDate)) return;
+  const dateLabel = new Date(occurrenceDate + 'T00:00:00').toLocaleDateString('ja-JP');
+  if (!window.confirm(dateLabel + ' の回だけを削除しますか？ほかの開催回は残ります。')) return;
+
+  occurrenceDeleteButton.disabled = true;
+  const excludedDates = [...new Set([...existingExcludedDates, occurrenceDate])];
+  try {
+    await updateDoc(doc(db, 'calendarEvents', item.id), {
+      excludedDates: arrayUnion(occurrenceDate),
+      updatedAt: serverTimestamp(),
+      updatedBy: {
+        uid: currentUser.uid,
+        email: currentUser.email || '',
+        name: currentUser.displayName || ''
+      }
+    });
+  } catch (error) {
+    console.error('Failed to delete recurring event occurrence:', error);
+    window.alert('この回だけ削除できませんでした。');
+    return;
+  } finally {
+    occurrenceDeleteButton.disabled = false;
+  }
+
+  detailDialog.close();
+  activeEvent = null;
+  activeOccurrenceDate = null;
+  try {
+    await saveAudit('delete-occurrence', { id: item.id, occurrenceDate }, {
+      id: item.id,
+      excludedDates
+    });
+  } catch (error) {
+    console.error('Failed to audit recurring event occurrence deletion:', error);
+    window.alert('この回は削除しましたが、変更記録を保存できませんでした。');
+  }
+}
+
 function renderList() {
   eventList.textContent = '';
   const key = monthKey(visibleMonth);
@@ -601,7 +676,7 @@ function renderCalendar() {
         '\n対象：' + (item.targets || []).join('・');
       label.addEventListener('click', (event) => {
         event.stopPropagation();
-        showEventDetail(item);
+        showEventDetail(item, dateKey(date));
       });
       day.appendChild(label);
     });
@@ -649,6 +724,11 @@ document.getElementById('today-month').addEventListener('click', () => {
 
 const detailDialog = document.getElementById('event-detail-dialog');
 document.getElementById('event-detail-close').addEventListener('click', () => detailDialog.close());
+occurrenceDeleteButton.addEventListener('click', () => {
+  if (activeEvent && activeOccurrenceDate) {
+    deleteEventOccurrence(activeEvent, activeOccurrenceDate);
+  }
+});
 detailDialog.addEventListener('click', (event) => {
   if (event.target === detailDialog) detailDialog.close();
 });
