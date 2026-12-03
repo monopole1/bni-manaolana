@@ -153,9 +153,12 @@ async function loginWith(provider, providerName) {
           (redirectError.code || '不明なエラー') + '）';
       }
     } else if (error.code === 'auth/internal-error') {
+      console.error('Firebase ' + providerName + ' login error:', error);
+      var details = error.message || '';
+      if (error.customData) details += ' ' + JSON.stringify(error.customData);
       loginStatus.textContent =
-        providerName + 'プロバイダーの設定が未完了です。Firebase Authenticationで' +
-        providerName + 'を有効化し、承認ドメインを確認してください。';
+        providerName + 'ログインがFirebase側で拒否されました。ブラウザコンソールの詳細を確認してください。' +
+        (details ? ' 詳細：' + details : '');
     } else if (error.code === 'auth/unauthorized-domain') {
       loginStatus.textContent =
         'Firebaseの承認済みドメインに「' + window.location.hostname +
