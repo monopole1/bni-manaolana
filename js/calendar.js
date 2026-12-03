@@ -140,24 +140,33 @@ loginButton.addEventListener('click', async () => {
   loginOptions.hidden = !loginOptions.hidden;
 });
 
-async function loginWith(provider) {
+async function loginWith(provider, providerName) {
   try {
-    await signInWithRedirect(auth, provider);
+    if (providerName === 'Facebook') {
+      await signInWithRedirect(auth, provider);
+      return;
+    }
+    await signInWithPopup(auth, provider);
   } catch (error) {
     if (error.code === 'auth/popup-blocked') {
       loginStatus.textContent = 'ポップアップがブロックされています。リダイレクトログインへ切り替えてください。';
+      await signInWithRedirect(auth, provider).catch((redirectError) => {
+        loginStatus.textContent = 'ログインに失敗しました。（' + (redirectError.code || '不明なエラー') + '）';
+      });
     } else if (error.code === 'auth/internal-error') {
       loginStatus.textContent = 'ログインプロバイダーの設定エラーです。承認ドメイン、Google/Facebookプロバイダー設定を確認してください。';
     } else if (error.code === 'auth/unauthorized-domain') {
       loginStatus.textContent = 'このドメインはFirebaseの承認済みドメインに登録されていません。';
     } else {
-      loginStatus.textContent = 'ログインに失敗しました。（' + (error.code || '不明なエラー') + '）';
+      loginStatus.textContent = providerName + 'ログインに失敗しました。（' +
+        (error.code || '不明なエラー') + '）' +
+        (error.message ? ' ' + error.message : '');
     }
   }
 }
 
-googleLoginButton.addEventListener('click', () => loginWith(googleProvider));
-facebookLoginButton.addEventListener('click', () => loginWith(facebookProvider));
+googleLoginButton.addEventListener('click', () => loginWith(googleProvider, 'Google'));
+facebookLoginButton.addEventListener('click', () => loginWith(facebookProvider, 'Facebook'));
 
 getRedirectResult(auth).catch((error) => {
   if (error.code === 'auth/unauthorized-domain') {
