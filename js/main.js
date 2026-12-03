@@ -104,8 +104,7 @@ function sendVisitorApplicationToScript(payload, recaptchaToken) {
     }
 
     function handleMessage(event) {
-      if (event.source !== frame.contentWindow ||
-          (event.origin !== 'https://script.google.com' && !event.origin.endsWith('.googleusercontent.com')) ||
+      if ((event.origin !== 'https://script.google.com' && !event.origin.endsWith('.googleusercontent.com')) ||
           !event.data || event.data.type !== 'bni-visitor-application-response' ||
           event.data.nonce !== nonce) {
         return;
