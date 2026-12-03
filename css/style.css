@@ -186,6 +186,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .visitor-hint { display: block; margin-top: 4px; color: var(--text-mute); font-size: 12px; }
 .visitor-error { min-height: 0; margin: 4px 0 0; color: var(--accent); font-size: 13px; }
 .visitor-error:empty { display: none; }
+.visitor-form__honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .visitor-event-list { display: grid; gap: 8px; }
 .visitor-event {
   display: flex; align-items: center; gap: 10px;
@@ -206,6 +207,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   color: #fff; font: inherit; font-weight: 700; cursor: pointer;
 }
 .visitor-submit:hover { background: var(--accent-dark); }
+.visitor-submit:disabled { opacity: .65; cursor: wait; }
 .visitor-success { padding: 48px 24px; text-align: center; }
 .visitor-success h3 { margin: 0 0 8px; font-size: 20px; color: var(--navy-deep); }
 .visitor-success p { margin: 0; color: var(--text-sub); }

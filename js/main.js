@@ -19,6 +19,107 @@ const firebaseConfig = {
 };
 
 const counterApp = initializeApp(firebaseConfig, 'hope-counter');
+const visitorAppsScriptUrl = 'https://script.google.com/macros/s/AKfycbyVyhKm0G616hhd1b1mvXszEm0KLyIWjOdyafRWwL_TdY2LAUICd4xpuMq9wa1pZB0S/exec';
+const visitorRecaptchaSiteKey = '6LeNiD4uAAAAAPPKyapbdlHFIr5sHy5U-0Zrx8eA';
+var visitorRecaptchaReady = null;
+
+function getVisitorRecaptchaToken() {
+  if (!visitorAppsScriptUrl || !visitorRecaptchaSiteKey) {
+    return Promise.reject(new Error('Visitor application settings are incomplete'));
+  }
+
+  if (!visitorRecaptchaReady) {
+    visitorRecaptchaReady = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(visitorRecaptchaSiteKey);
+      script.async = true;
+      script.defer = true;
+      script.onload = function () {
+        if (!window.grecaptcha) {
+          reject(new Error('reCAPTCHA did not initialize'));
+          return;
+        }
+        window.grecaptcha.ready(resolve);
+      };
+      script.onerror = function () {
+        reject(new Error('Could not load reCAPTCHA'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  return visitorRecaptchaReady.then(function () {
+    return new Promise(function (resolve, reject) {
+      window.grecaptcha.ready(function () {
+        window.grecaptcha.execute(visitorRecaptchaSiteKey, { action: 'visitor_application' })
+          .then(resolve)
+          .catch(reject);
+      });
+    });
+  });
+}
+
+function sendVisitorApplicationToScript(payload, recaptchaToken) {
+  return new Promise(function (resolve, reject) {
+    var randomBytes = new Uint8Array(16);
+    window.crypto.getRandomValues(randomBytes);
+    var nonce = Array.from(randomBytes, function (byte) {
+      return byte.toString(16).padStart(2, '0');
+    }).join('');
+    var frame = document.createElement('iframe');
+    var requestForm = document.createElement('form');
+    var frameName = 'visitor-application-' + nonce;
+    var timeout = window.setTimeout(function () {
+      finish(new Error('Visitor application request timed out'));
+    }, 30000);
+
+    frame.name = frameName;
+    frame.title = '申込送信結果';
+    frame.style.display = 'none';
+    requestForm.method = 'POST';
+    requestForm.action = visitorAppsScriptUrl;
+    requestForm.target = frameName;
+    requestForm.enctype = 'application/x-www-form-urlencoded';
+    requestForm.style.display = 'none';
+
+    [
+      ['payload', JSON.stringify(payload)],
+      ['recaptchaToken', recaptchaToken],
+      ['nonce', nonce]
+    ].forEach(function (entry) {
+      var input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = entry[0];
+      input.value = entry[1];
+      requestForm.appendChild(input);
+    });
+
+    function finish(error, result) {
+      window.clearTimeout(timeout);
+      window.removeEventListener('message', handleMessage);
+      if (requestForm.parentNode) requestForm.parentNode.removeChild(requestForm);
+      if (frame.parentNode) frame.parentNode.removeChild(frame);
+      if (error) reject(error);
+      else resolve(result);
+    }
+
+    function handleMessage(event) {
+      if (event.source !== frame.contentWindow ||
+          (event.origin !== 'https://script.google.com' && !event.origin.endsWith('.googleusercontent.com')) ||
+          !event.data || event.data.type !== 'bni-visitor-application-response' ||
+          event.data.nonce !== nonce) {
+        return;
+      }
+      finish(null, event.data.success === true);
+    }
+
+    window.addEventListener('message', handleMessage);
+    document.body.appendChild(frame);
+    document.body.appendChild(requestForm);
+    requestForm.submit();
+  });
+}
+
 const counterDb = getFirestore(counterApp);
 const hopeCounterRef = doc(counterDb, 'globalStats', 'hopeCounter');
 const hopeCounterElement = document.getElementById('logo-animation-counter');
@@ -611,7 +712,10 @@ incrementHopeCount();
   var form = document.getElementById('visitor-form');
   var eventList = document.getElementById('visitor-event-list');
   var success = document.getElementById('visitor-success');
+  var submitError = document.getElementById('visitor-submit-error');
   var closeButton = dialog && dialog.querySelector('.visitor-dialog__close');
+  var submitButton = form && form.querySelector('button[type="submit"]');
+  var isSubmitting = false;
   if (!dialog || !form || !eventList) return;
 
   function nextWednesdays(count) {
@@ -682,6 +786,7 @@ incrementHopeCount();
   function openDialog() {
     if (form) form.hidden = false;
     if (success) success.hidden = true;
+    if (submitError) submitError.textContent = '';
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
   }
@@ -704,11 +809,13 @@ incrementHopeCount();
     if (event.target === dialog) dialog.close();
   });
 
-  form.addEventListener('submit', function (event) {
+  form.addEventListener('submit', async function (event) {
     event.preventDefault();
+    if (isSubmitting) return;
     var data = new FormData(form);
     var valid = true;
 
+    if (submitError) submitError.textContent = '';
     form.querySelectorAll('[data-error-for]').forEach(function (error) {
       error.textContent = '';
     });
@@ -744,30 +851,52 @@ incrementHopeCount();
       return;
     }
 
-    var wants = data.getAll('want');
-    if (data.get('wantOther')) wants.push(data.get('wantOther'));
-    var lines = [
-      '【ビジター見学申し込み】',
-      '参加希望日：' + data.get('event'),
-      'お名前：' + data.get('name'),
-      'ふりがな：' + data.get('kana'),
-      '会社名・屋号：' + data.get('company'),
-      '役職：' + (data.get('title') || ''),
-      '業種・お仕事の内容：' + data.get('business'),
-      'メールアドレス：' + data.get('email'),
-      '携帯電話番号：' + data.get('phone'),
-      'ホームページ：' + data.get('homepage'),
-      'ご紹介者：' + data.get('inviter'),
-      'BNIのご経験：' + data.get('experience'),
-      'つながりたい職種：' + (wants.join('、') || 'なし'),
-      'ご質問・ご要望：' + (data.get('message') || 'なし')
-    ];
+    if (!visitorAppsScriptUrl || !visitorRecaptchaSiteKey) {
+      if (submitError) submitError.textContent = 'Apps ScriptのURLとreCAPTCHA v3サイトキーの設定が未完了です。';
+      return;
+    }
 
-    window.location.href = 'mailto:elrise.corp@gmail.com?subject=' +
-      encodeURIComponent('【BNI Mana’olana】ビジター見学申し込み') +
-      '&body=' + encodeURIComponent(lines.join('\n'));
+    isSubmitting = true;
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = '送信中…';
+    }
 
-    form.hidden = true;
-    if (success) success.hidden = false;
+    try {
+      var payload = {
+        event: data.get('event'),
+        name: data.get('name'),
+        kana: data.get('kana'),
+        company: data.get('company'),
+        title: data.get('title') || '',
+        business: data.get('business'),
+        email: data.get('email'),
+        phone: data.get('phone'),
+        homepage: data.get('homepage'),
+        inviter: data.get('inviter'),
+        experience: data.get('experience'),
+        want: data.getAll('want'),
+        wantOther: data.get('wantOther') || '',
+        message: data.get('message') || '',
+        selfEntry: form.elements.selfEntry.checked,
+        privacy: form.elements.privacy.checked,
+        website: data.get('website') || ''
+      };
+      var recaptchaToken = await getVisitorRecaptchaToken();
+      var sent = await sendVisitorApplicationToScript(payload, recaptchaToken);
+      if (!sent) throw new Error('Visitor application email was not sent');
+
+      form.hidden = true;
+      if (success) success.hidden = false;
+    } catch (error) {
+      console.error('Visitor application submission failed:', error);
+      if (submitError) submitError.textContent = '送信に失敗しました。申込内容は送信されていません。時間をおいて再度お試しください。';
+    } finally {
+      isSubmitting = false;
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = '申し込む';
+      }
+    }
   });
 })();
