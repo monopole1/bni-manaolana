@@ -822,9 +822,12 @@ ul { margin: 0; padding: 0; list-style: none; }
   .brand img { width: 44px; height: 38px; }
   .brand__name { font-size: 19px; }
   .brand__bni { font-size: 13px; }
+  .site-header__inner { justify-content: flex-end; gap: 8px; }
+  .brand { margin-right: auto; }
   .site-search { flex-basis: clamp(160px, 24vw, 240px); }
+  .header-calendar-link { order: 3; margin-left: 4px; }
 
-  .menu-toggle { display: block; }
+  .menu-toggle { display: block; order: 4; }
   .gnav {
     position: fixed; top: var(--header-h); left: 0; right: 0;
     background: #fff; border-bottom: 1px solid var(--line);
