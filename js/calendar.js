@@ -142,21 +142,18 @@ loginButton.addEventListener('click', async () => {
 
 async function loginWith(provider, providerName) {
   try {
-    if (providerName === 'Facebook') {
-      await signInWithRedirect(auth, provider);
-      return;
-    }
-    await signInWithPopup(auth, provider);
+    await signInWithRedirect(auth, provider);
   } catch (error) {
     if (error.code === 'auth/popup-blocked') {
-      loginStatus.textContent = 'ポップアップがブロックされています。リダイレクトログインへ切り替えてください。';
-      await signInWithRedirect(auth, provider).catch((redirectError) => {
-        loginStatus.textContent = 'ログインに失敗しました。（' + (redirectError.code || '不明なエラー') + '）';
-      });
+      loginStatus.textContent = 'ポップアップがブロックされています。ブラウザ設定を確認してください。';
     } else if (error.code === 'auth/internal-error') {
-      loginStatus.textContent = 'ログインプロバイダーの設定エラーです。承認ドメイン、Google/Facebookプロバイダー設定を確認してください。';
+      loginStatus.textContent =
+        providerName + 'プロバイダーの設定が未完了です。Firebase Authenticationで' +
+        providerName + 'を有効化し、承認ドメインを確認してください。';
     } else if (error.code === 'auth/unauthorized-domain') {
-      loginStatus.textContent = 'このドメインはFirebaseの承認済みドメインに登録されていません。';
+      loginStatus.textContent =
+        'Firebaseの承認済みドメインに「' + window.location.hostname +
+        '」を追加してください。';
     } else {
       loginStatus.textContent = providerName + 'ログインに失敗しました。（' +
         (error.code || '不明なエラー') + '）' +
