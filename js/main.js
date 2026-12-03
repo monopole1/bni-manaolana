@@ -1,4 +1,59 @@
 // スマホ用ハンバーガーメニューの開閉
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {
+  getFirestore,
+  doc,
+  onSnapshot,
+  runTransaction,
+  serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDqVXBRQ0DCcoMN-GX-TvDvGOfODmhYH6Q",
+  authDomain: "manaolana-e271b.firebaseapp.com",
+  projectId: "manaolana-e271b",
+  storageBucket: "manaolana-e271b.firebasestorage.app",
+  messagingSenderId: "608069404042",
+  appId: "1:608069404042:web:3aa47231db701716233473",
+  measurementId: "G-QNJXJ8PG9K"
+};
+
+const counterApp = initializeApp(firebaseConfig, 'hope-counter');
+const counterDb = getFirestore(counterApp);
+const hopeCounterRef = doc(counterDb, 'globalStats', 'hopeCounter');
+const hopeCounterElement = document.getElementById('logo-animation-counter');
+
+function renderHopeCount(count) {
+  if (!hopeCounterElement) return;
+  var safeCount = Number.isFinite(count) && count >= 0 ? count : 0;
+  hopeCounterElement.textContent = '希望 ' + safeCount.toLocaleString('ja-JP');
+  hopeCounterElement.setAttribute('aria-label', '全体の希望カウンター：' + safeCount.toLocaleString('ja-JP') + '回');
+}
+
+onSnapshot(hopeCounterRef, function (snapshot) {
+  renderHopeCount(snapshot.exists() ? snapshot.data().count : 0);
+}, function () {
+  renderHopeCount(0);
+});
+
+async function incrementHopeCount() {
+  try {
+    await runTransaction(counterDb, async function (transaction) {
+      var snapshot = await transaction.get(hopeCounterRef);
+      var count = snapshot.exists() ? Number(snapshot.data().count || 0) : 0;
+      transaction.set(hopeCounterRef, {
+        count: count + 1,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    });
+  } catch (error) {
+    // ネットワークやルール拒否時もページ表示を継続
+  }
+}
+
+window.incrementHopeCounter = incrementHopeCount;
+incrementHopeCount();
+
 (function () {
   var btn = document.querySelector('.menu-toggle');
   var nav = document.getElementById('gnav');
@@ -290,36 +345,6 @@
   var logo = logoWrap && logoWrap.querySelector('.hero__logo');
   if (!logoWrap || !logo) return;
 
-  var counter = document.getElementById('logo-animation-counter');
-  var counterKey = 'bniLogoAnimationAppearances';
-
-  function readAppearanceCount() {
-    try {
-      var value = Number.parseInt(localStorage.getItem(counterKey) || '0', 10);
-      return Number.isFinite(value) && value >= 0 ? value : 0;
-    } catch (error) {
-      return 0;
-    }
-  }
-
-  function updateAppearanceCount(increment) {
-    var count = readAppearanceCount();
-    if (increment) {
-      count += 1;
-      try {
-        localStorage.setItem(counterKey, String(count));
-      } catch (error) {
-        // 保存できない環境でも表示は更新する
-      }
-    }
-    if (counter) {
-      counter.textContent = '希望 ' + count.toLocaleString('ja-JP');
-      counter.setAttribute('aria-label', 'トップアニメーション出現回数：' + count.toLocaleString('ja-JP') + '回');
-    }
-  }
-
-  updateAppearanceCount(true);
-
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reducedMotion) return;
 
@@ -384,13 +409,13 @@
   }
 
   logoWrap.addEventListener('click', function () {
-    updateAppearanceCount(true);
+    window.incrementHopeCounter();
     playSurfer();
   });
   logoWrap.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
-    updateAppearanceCount(true);
+    window.incrementHopeCounter();
     playSurfer();
   });
   startTimer = window.setTimeout(playSurfer, 2750);
