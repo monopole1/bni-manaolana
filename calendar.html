@@ -33,6 +33,69 @@
       <button class="calendar-today" id="today-month" type="button">今月</button>
     </div>
 
+    <section class="calendar-editor" aria-labelledby="event-editor-title">
+      <div class="calendar-editor__head">
+        <h2 id="event-editor-title">予定を登録</h2>
+        <div class="calendar-editor__auth">
+          <span class="calendar-status" id="login-status" role="status"></span>
+          <button class="calendar-lock-toggle" id="lock-toggle" type="button">ログイン</button>
+        </div>
+      </div>
+      <div class="login-options" id="login-options" hidden>
+        <button type="button" id="google-login" class="login-provider login-provider--google">Googleでログイン</button>
+        <button type="button" id="facebook-login" class="login-provider login-provider--facebook">Facebookでログイン</button>
+      </div>
+
+      <section class="admin-panel" id="admin-panel" aria-labelledby="admin-panel-title" hidden>
+        <h3 id="admin-panel-title">管理者リスト</h3>
+        <form class="admin-add-form" id="admin-add-form">
+          <label class="visually-hidden" for="admin-email-input">追加する管理者のメールアドレス</label>
+          <input id="admin-email-input" type="email" placeholder="管理者のメールアドレス" autocomplete="email" required>
+          <button type="submit">管理者を追加</button>
+        </form>
+        <p class="admin-status" id="admin-status" role="status"></p>
+        <ul class="admin-list" id="admin-list"></ul>
+      </section>
+
+      <form class="event-form" id="event-form" hidden>
+        <label>
+          <span>タイトル</span>
+          <input type="text" name="title" maxlength="100" required placeholder="予定のタイトル">
+        </label>
+        <label>
+          <span>開始日時</span>
+          <input type="datetime-local" name="start" required>
+        </label>
+        <label>
+          <span>終了日時</span>
+          <input type="datetime-local" name="end" required>
+        </label>
+        <label>
+          <span>繰り返し</span>
+          <select name="repeat">
+            <option value="なし">繰り返しなし</option>
+            <option value="毎日">毎日</option>
+            <option value="毎週">毎週</option>
+            <option value="毎月">毎月</option>
+            <option value="毎年">毎年</option>
+          </select>
+        </label>
+        <fieldset class="event-targets">
+          <legend>対象者</legend>
+          <div class="target-options">
+            <label><input type="checkbox" name="targets" value="メンバー">メンバー</label>
+            <label><input type="checkbox" name="targets" value="ディレクター">ディレクター</label>
+            <label><input type="checkbox" name="targets" value="サポーター">サポーター</label>
+            <label><input type="checkbox" name="targets" value="ビジター">ビジター</label>
+            <label><input type="checkbox" name="targets" value="ゲスト">ゲスト</label>
+          </div>
+        </fieldset>
+        <input type="hidden" name="id">
+        <button class="event-submit" type="submit">予定を保存</button>
+        <button class="event-cancel" id="event-cancel" type="button" hidden>キャンセル</button>
+      </form>
+    </section>
+
     <section class="calendar-layout" aria-label="チャプター予定">
       <div class="calendar-wrap">
         <div class="calendar-weekdays" aria-hidden="true">
@@ -40,60 +103,6 @@
         </div>
         <div class="calendar-grid" id="calendar-grid" role="grid" aria-label="月カレンダー"></div>
       </div>
-
-      <aside class="calendar-editor" aria-labelledby="event-editor-title">
-        <div class="calendar-editor__head">
-          <h2 id="event-editor-title">予定を登録</h2>
-          <button class="calendar-lock-toggle" id="lock-toggle" type="button">ログイン</button>
-        </div>
-        <div class="login-options" id="login-options" hidden>
-          <button type="button" id="google-login" class="login-provider login-provider--google">
-            Googleでログイン
-          </button>
-          <button type="button" id="facebook-login" class="login-provider login-provider--facebook">
-            Facebookでログイン
-          </button>
-        </div>
-        <p class="calendar-status" id="login-status" role="alert"></p>
-
-        <form class="event-form" id="event-form" hidden>
-          <label>
-            <span>タイトル</span>
-            <input type="text" name="title" maxlength="100" required placeholder="予定のタイトル">
-          </label>
-          <label>
-            <span>開始日時</span>
-            <input type="datetime-local" name="start" required>
-          </label>
-          <label>
-            <span>終了日時</span>
-            <input type="datetime-local" name="end" required>
-          </label>
-          <label>
-            <span>繰り返し</span>
-            <select name="repeat">
-              <option value="なし">繰り返しなし</option>
-              <option value="毎日">毎日</option>
-              <option value="毎週">毎週</option>
-              <option value="毎月">毎月</option>
-              <option value="毎年">毎年</option>
-            </select>
-          </label>
-          <fieldset>
-            <legend>対象者</legend>
-            <div class="target-options">
-              <label><input type="checkbox" name="targets" value="メンバー">メンバー</label>
-              <label><input type="checkbox" name="targets" value="ディレクター">ディレクター</label>
-              <label><input type="checkbox" name="targets" value="サポーター">サポーター</label>
-              <label><input type="checkbox" name="targets" value="ビジター">ビジター</label>
-              <label><input type="checkbox" name="targets" value="ゲスト">ゲスト</label>
-            </div>
-          </fieldset>
-          <input type="hidden" name="id">
-          <button class="event-submit" type="submit">予定を保存</button>
-          <button class="event-cancel" id="event-cancel" type="button" hidden>キャンセル</button>
-        </form>
-      </aside>
     </section>
 
     <section class="event-list-section" aria-labelledby="event-list-title">

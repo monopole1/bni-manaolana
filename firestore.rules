@@ -1,10 +1,29 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isTopAdmin() {
+      return request.auth != null &&
+        request.auth.token.email == 'elrise.corp@gmail.com';
+    }
+
     function isAdmin() {
       return request.auth != null &&
         request.auth.token.email != null &&
-        request.auth.token.email == 'elrise.corp@gmail.com';
+        (isTopAdmin() ||
+          exists(/databases/$(database)/documents/calendarAdmins/$(request.auth.token.email)));
+    }
+
+    match /calendarAdmins/{adminEmail} {
+      allow get: if isAdmin() ||
+        (request.auth != null && request.auth.token.email == adminEmail);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && adminEmail != 'elrise.corp@gmail.com'
+        && request.resource.data.email == adminEmail;
+      allow delete: if isAdmin()
+        && adminEmail != 'elrise.corp@gmail.com'
+        && request.auth.token.email != adminEmail;
+      allow update: if false;
     }
 
     match /calendarEvents/{eventId} {

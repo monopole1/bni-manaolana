@@ -13,6 +13,7 @@ import {
   getFirestore,
   collection,
   doc,
+  getDoc,
   setDoc,
   deleteDoc,
   addDoc,
@@ -38,7 +39,7 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 const facebookProvider = new FacebookAuthProvider();
 
-const ADMIN_EMAILS = ['elrise.corp@gmail.com'];
+const TOP_ADMIN_EMAIL = 'elrise.corp@gmail.com';
 const grid = document.getElementById('calendar-grid');
 const title = document.getElementById('calendar-title');
 const eventList = document.getElementById('event-list');
@@ -49,6 +50,11 @@ const loginStatus = document.getElementById('login-status');
 const loginOptions = document.getElementById('login-options');
 const googleLoginButton = document.getElementById('google-login');
 const facebookLoginButton = document.getElementById('facebook-login');
+const adminPanel = document.getElementById('admin-panel');
+const adminAddForm = document.getElementById('admin-add-form');
+const adminEmailInput = document.getElementById('admin-email-input');
+const adminList = document.getElementById('admin-list');
+const adminStatus = document.getElementById('admin-status');
 
 let visibleMonth = new Date();
 visibleMonth.setDate(1);
@@ -56,6 +62,10 @@ visibleMonth.setHours(0, 0, 0, 0);
 let eventsCache = [];
 let currentUser = null;
 let isAdmin = false;
+let isTopAdmin = false;
+let adminAccessError = false;
+let adminUnsubscribe = null;
+let adminsCache = [];
 
 function pad(value) {
   return String(value).padStart(2, '0');
@@ -67,6 +77,10 @@ function dateKey(date) {
 
 function monthKey(date) {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1);
+}
+
+function emailKey(email) {
+  return String(email || '').trim().toLowerCase();
 }
 
 function formatDateTime(value) {
@@ -125,12 +139,95 @@ function clearEventForm() {
 
 function setEditorVisible() {
   eventForm.hidden = !isAdmin;
+  adminPanel.hidden = !isAdmin;
   loginOptions.hidden = true;
   loginStatus.textContent = currentUser
-    ? (isAdmin ? currentUser.email + ' でログイン中' : '閲覧権限のみです。管理者アカウントでログインしてください。')
+    ? (adminAccessError
+      ? '管理者権限を確認できませんでした。Firestoreのルールを確認してください。'
+      : (isAdmin ? currentUser.email + ' でログイン中' : '閲覧権限のみです。管理者アカウントでログインしてください。'))
     : '';
   loginButton.textContent = currentUser ? 'ログアウト' : 'ログイン';
 }
+
+function renderAdminList() {
+  adminList.textContent = '';
+  const admins = [
+    { email: TOP_ADMIN_EMAIL, isTop: true },
+    ...adminsCache
+      .filter((admin) => emailKey(admin.email) !== TOP_ADMIN_EMAIL)
+      .map((admin) => ({ email: admin.email, isTop: false }))
+  ];
+  admins.sort((a, b) => a.isTop ? -1 : a.email.localeCompare(b.email));
+
+  admins.forEach((admin) => {
+    const item = document.createElement('li');
+    const email = document.createElement('span');
+    email.textContent = admin.email;
+    item.appendChild(email);
+    if (admin.isTop) {
+      const label = document.createElement('span');
+      label.className = 'admin-root-label';
+      label.textContent = 'Top Admin（削除不可）';
+      item.appendChild(label);
+    } else if (emailKey(admin.email) === emailKey(currentUser?.email)) {
+      const label = document.createElement('span');
+      label.className = 'admin-root-label';
+      label.textContent = 'ログイン中';
+      item.appendChild(label);
+    } else {
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.textContent = '削除';
+      removeButton.addEventListener('click', () => removeAdmin(admin.email));
+      item.appendChild(removeButton);
+    }
+    adminList.appendChild(item);
+  });
+}
+
+async function removeAdmin(email) {
+  if (!isAdmin || !currentUser || emailKey(email) === TOP_ADMIN_EMAIL) return;
+  if (!window.confirm(email + ' を管理者から削除しますか？')) return;
+  adminStatus.textContent = '';
+  try {
+    await deleteDoc(doc(db, 'calendarAdmins', emailKey(email)));
+    await saveAudit('admin-delete', { email }, null);
+    adminStatus.textContent = '管理者を削除しました。';
+  } catch (error) {
+    console.error('Failed to remove calendar admin:', error);
+    adminStatus.textContent = '管理者を削除できませんでした。Firestoreのルールを確認してください。';
+  }
+}
+
+adminAddForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = emailKey(adminEmailInput.value);
+  if (!isAdmin || !currentUser || !email) return;
+  if (email === TOP_ADMIN_EMAIL) {
+    adminStatus.textContent = 'Top Adminはすでに登録されており、変更できません。';
+    return;
+  }
+  adminStatus.textContent = '';
+  try {
+    const adminRef = doc(db, 'calendarAdmins', email);
+    if ((await getDoc(adminRef)).exists()) {
+      adminStatus.textContent = 'このメールアドレスはすでに管理者です。';
+      return;
+    }
+    const record = {
+      email,
+      addedBy: currentUser.email || '',
+      addedAt: serverTimestamp()
+    };
+    await setDoc(adminRef, record);
+    await saveAudit('admin-add', null, record);
+    adminEmailInput.value = '';
+    adminStatus.textContent = '管理者を追加しました。';
+  } catch (error) {
+    console.error('Failed to add calendar admin:', error);
+    adminStatus.textContent = '管理者を追加できませんでした。Firestoreのルールを確認してください。';
+  }
+});
 
 loginButton.addEventListener('click', async () => {
   if (currentUser) {
@@ -192,10 +289,57 @@ getRedirectResult(auth).catch((error) => {
   }
 });
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
+  if (adminUnsubscribe) {
+    adminUnsubscribe();
+    adminUnsubscribe = null;
+  }
+  adminsCache = [];
+  adminAccessError = false;
   currentUser = user;
-  isAdmin = Boolean(user && ADMIN_EMAILS.includes(String(user.email || '').toLowerCase()));
+  isTopAdmin = Boolean(user && emailKey(user.email) === TOP_ADMIN_EMAIL);
+  isAdmin = isTopAdmin;
   setEditorVisible();
+  if (user && !isTopAdmin && user.email) {
+    try {
+      const adminSnapshot = await getDoc(doc(db, 'calendarAdmins', emailKey(user.email)));
+      if (auth.currentUser?.uid !== user.uid) return;
+      isAdmin = adminSnapshot.exists();
+    } catch (error) {
+      console.error('Failed to check calendar admin access:', error);
+      adminAccessError = true;
+    }
+  }
+  if (user && isAdmin) {
+    adminUnsubscribe = onSnapshot(collection(db, 'calendarAdmins'), (snapshot) => {
+      adminsCache = snapshot.docs.map((adminDoc) => ({
+        email: String(adminDoc.data().email || adminDoc.id)
+      }));
+      if (!isTopAdmin && !adminsCache.some((admin) => emailKey(admin.email) === emailKey(currentUser?.email))) {
+        isAdmin = false;
+        setEditorVisible();
+      }
+      renderAdminList();
+    }, async (error) => {
+      console.error('Failed to load calendar admins:', error);
+      adminStatus.textContent = '管理者一覧を読み込めませんでした。Firestoreのルールを確認してください。';
+      if (!isTopAdmin && currentUser?.email) {
+        try {
+          const currentAdmin = await getDoc(doc(db, 'calendarAdmins', emailKey(currentUser.email)));
+          if (!currentAdmin.exists()) {
+            isAdmin = false;
+            adminUnsubscribe?.();
+            adminUnsubscribe = null;
+            setEditorVisible();
+          }
+        } catch (accessError) {
+          console.error('Failed to recheck calendar admin access:', accessError);
+        }
+      }
+    });
+  }
+  setEditorVisible();
+  renderAdminList();
 });
 
 cancelButton.addEventListener('click', clearEventForm);
