@@ -4,6 +4,8 @@ import {
   GoogleAuthProvider,
   FacebookAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -140,12 +142,12 @@ loginButton.addEventListener('click', async () => {
 
 async function loginWith(provider) {
   try {
-    await signInWithPopup(auth, provider);
+    await signInWithRedirect(auth, provider);
   } catch (error) {
     if (error.code === 'auth/popup-blocked') {
-      loginStatus.textContent = 'ポップアップがブロックされました。許可して再試行してください。';
+      loginStatus.textContent = 'ポップアップがブロックされています。リダイレクトログインへ切り替えてください。';
     } else if (error.code === 'auth/internal-error') {
-      loginStatus.textContent = 'Facebookログインの設定エラーです。アプリを公開するか、テストユーザーへ追加してください。';
+      loginStatus.textContent = 'ログインプロバイダーの設定エラーです。承認ドメイン、Google/Facebookプロバイダー設定を確認してください。';
     } else if (error.code === 'auth/unauthorized-domain') {
       loginStatus.textContent = 'このドメインはFirebaseの承認済みドメインに登録されていません。';
     } else {
@@ -156,6 +158,14 @@ async function loginWith(provider) {
 
 googleLoginButton.addEventListener('click', () => loginWith(googleProvider));
 facebookLoginButton.addEventListener('click', () => loginWith(facebookProvider));
+
+getRedirectResult(auth).catch((error) => {
+  if (error.code === 'auth/unauthorized-domain') {
+    loginStatus.textContent = 'このドメインはFirebaseの承認済みドメインに登録されていません。';
+  } else if (error.code) {
+    loginStatus.textContent = 'ログインを完了できませんでした。（' + error.code + '）';
+  }
+});
 
 onAuthStateChanged(auth, (user) => {
   currentUser = user;
