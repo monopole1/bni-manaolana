@@ -229,7 +229,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .site-header__inner {
   height: 100%; max-width: 1280px; margin-inline: auto; padding-inline: 40px;
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 16px;
 }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
 .brand img { width: 56px; height: 49px; object-fit: contain; }
@@ -241,7 +241,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .brand__name { font-family: var(--font-latin); font-weight: 700; font-size: 22px; color: var(--navy); }
 
 .site-search {
-  position: relative; display: flex; flex: 0 1 220px; min-width: 0;
+  position: relative; display: flex; flex: 1 1 420px; max-width: 480px; min-width: 0;
   height: 42px; border: 1px solid var(--line); border-radius: 999px;
   background: #fff;
 }
@@ -282,6 +282,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   border-color: var(--accent); background: var(--accent-tint); color: var(--accent);
 }
 
+.gnav { margin-left: auto; }
 .gnav ul { display: flex; align-items: center; gap: 32px; }
 .gnav a { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 500; }
 .gnav a:hover { color: var(--accent); }
@@ -803,7 +804,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* ----- タブレット（〜1080px） ----- */
 @media (max-width: 1080px) {
   .site-header__inner { padding-inline: 24px; gap: 12px; }
-  .site-search { flex-basis: clamp(120px, 14vw, 150px); }
+  .site-search { flex-basis: clamp(120px, 14vw, 150px); max-width: none; }
   .hero__inner { padding-inline: 40px; gap: 48px; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); }
   .officer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -824,13 +825,14 @@ ul { margin: 0; padding: 0; list-style: none; }
   .brand__bni { font-size: 13px; }
   .site-header__inner { justify-content: flex-end; gap: 8px; }
   .brand { margin-right: auto; }
-  .site-search { flex-basis: clamp(130px, 20vw, 210px); }
+  .site-search { flex: 0 1 clamp(130px, 20vw, 210px); max-width: none; }
   .header-calendar-link { order: 3; margin-left: 4px; }
   .header-podcast-link { order: 4; margin-left: 4px; }
 
   .menu-toggle { display: block; order: 5; }
   .gnav {
     position: fixed; top: var(--header-h); left: 0; right: 0;
+    margin-left: 0;
     background: #fff; border-bottom: 1px solid var(--line);
     box-shadow: 0 12px 24px rgba(20,35,75,.08);
     padding: 8px 24px 24px;
