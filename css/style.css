@@ -303,6 +303,13 @@ ul { margin: 0; padding: 0; list-style: none; }
 .sparkle-logo-wrap { position: relative; }
 .hero__logo-wrap { width: 100%; max-width: 500px; cursor: pointer; }
 .hero__logo-wrap:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 8px; }
+.logo-animation-counter {
+  position: absolute; z-index: 0; right: 4%; bottom: 3%;
+  min-width: 52px; padding: 3px 8px; border: 1px solid rgba(195,154,52,.42); border-radius: 999px;
+  background: rgba(255,255,255,.84); color: var(--navy); box-shadow: 0 2px 8px rgba(20,35,75,.08);
+  font-family: var(--font-sans); font-size: 10px; font-weight: 700; line-height: 1.5;
+  text-align: center; pointer-events: none;
+}
 .hero__logo { width: 100%; max-width: 500px; }
 .hero__logo-wrap.is-awaiting-surfer .hero__logo,
 .hero__logo-wrap.is-awaiting-surfer .logo-sparkle {

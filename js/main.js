@@ -290,6 +290,36 @@
   var logo = logoWrap && logoWrap.querySelector('.hero__logo');
   if (!logoWrap || !logo) return;
 
+  var counter = document.getElementById('logo-animation-counter');
+  var counterKey = 'bniLogoAnimationAppearances';
+
+  function readAppearanceCount() {
+    try {
+      var value = Number.parseInt(localStorage.getItem(counterKey) || '0', 10);
+      return Number.isFinite(value) && value >= 0 ? value : 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function updateAppearanceCount(increment) {
+    var count = readAppearanceCount();
+    if (increment) {
+      count += 1;
+      try {
+        localStorage.setItem(counterKey, String(count));
+      } catch (error) {
+        // 保存できない環境でも表示は更新する
+      }
+    }
+    if (counter) {
+      counter.textContent = '表示 ' + count.toLocaleString('ja-JP');
+      counter.setAttribute('aria-label', 'トップアニメーション出現回数：' + count.toLocaleString('ja-JP') + '回');
+    }
+  }
+
+  updateAppearanceCount(true);
+
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reducedMotion) return;
 
@@ -353,10 +383,14 @@
     };
   }
 
-  logoWrap.addEventListener('click', playSurfer);
+  logoWrap.addEventListener('click', function () {
+    updateAppearanceCount(true);
+    playSurfer();
+  });
   logoWrap.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
+    updateAppearanceCount(true);
     playSurfer();
   });
   startTimer = window.setTimeout(playSurfer, 2750);
