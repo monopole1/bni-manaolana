@@ -313,7 +313,7 @@
       }
     }
     if (counter) {
-      counter.textContent = '表示 ' + count.toLocaleString('ja-JP');
+      counter.textContent = '希望 ' + count.toLocaleString('ja-JP');
       counter.setAttribute('aria-label', 'トップアニメーション出現回数：' + count.toLocaleString('ja-JP') + '回');
     }
   }
