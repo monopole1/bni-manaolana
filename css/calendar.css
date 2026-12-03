@@ -33,6 +33,11 @@
 .calendar-editor { padding: 20px; }
 .calendar-editor__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .calendar-editor__head h2 { margin: 0; color: var(--navy-deep); font-size: 20px; }
+.login-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.login-options[hidden] { display: none; }
+.login-provider { min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.login-provider--google { color: #3367d6; }
+.login-provider--facebook { color: #1877f2; }
 .calendar-password { margin-top: 18px; }
 .calendar-password label, .event-form label, .event-form legend { display: block; font-weight: 700; font-size: 14px; }
 .password-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 6px; }
