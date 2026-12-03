@@ -142,11 +142,16 @@ loginButton.addEventListener('click', async () => {
 
 async function loginWith(provider, providerName) {
   try {
-    sessionStorage.setItem('bniCalendarLoginProvider', providerName);
-    await signInWithRedirect(auth, provider);
+    await signInWithPopup(auth, provider);
   } catch (error) {
     if (error.code === 'auth/popup-blocked') {
       loginStatus.textContent = 'ポップアップがブロックされています。ブラウザ設定を確認してください。';
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (redirectError) {
+        loginStatus.textContent = providerName + 'ログインに失敗しました。（' +
+          (redirectError.code || '不明なエラー') + '）';
+      }
     } else if (error.code === 'auth/internal-error') {
       loginStatus.textContent =
         providerName + 'プロバイダーの設定が未完了です。Firebase Authenticationで' +
@@ -168,13 +173,12 @@ facebookLoginButton.addEventListener('click', () => loginWith(facebookProvider, 
 
 getRedirectResult(auth).catch((error) => {
   console.error('Firebase redirect login error:', error);
-  const providerName = sessionStorage.getItem('bniCalendarLoginProvider') || 'Google';
   if (error.code === 'auth/unauthorized-domain') {
     loginStatus.textContent = 'このドメインはFirebaseの承認済みドメインに登録されていません。';
   } else if (error.code === 'auth/internal-error') {
     loginStatus.textContent =
-      providerName + 'ログインの設定エラーです。Firebase Authenticationで' +
-      providerName + 'プロバイダーを有効化し、OAuthリダイレクト設定と承認済みドメインを確認してください。';
+      'ログインプロバイダーの設定エラーです。Firebase Authenticationで該当プロバイダーを有効化し、' +
+      'OAuthリダイレクト設定と承認済みドメインを確認してください。';
   } else if (error.code) {
     loginStatus.textContent = 'ログインを完了できませんでした。（' + error.code + '）';
   }
