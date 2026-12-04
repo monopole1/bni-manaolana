@@ -13,6 +13,8 @@ function doPost(e) {
     ? parameters.nonce
     : '';
   let stage = 'request_validation';
+  let rateLimitKey = '';
+  let emailSent = false;
 
   try {
     if (!nonce) throw new Error('Invalid request token');
@@ -24,7 +26,7 @@ function doPost(e) {
     stage = 'recaptcha_verification';
     verifyRecaptcha_(recaptchaToken);
     stage = 'rate_limit_check';
-    enforceEmailRateLimit_(application.email);
+    rateLimitKey = reserveEmailRateLimit_(application.email);
 
     stage = 'admin_lookup';
     const recipients = getAdminRecipients_();
@@ -58,18 +60,21 @@ function doPost(e) {
     if (recipients.length > 1) mailOptions.bcc = recipients.slice(1).join(',');
     stage = 'email_delivery';
     GmailApp.sendEmail(recipients[0], '【BNI Mana’olana】ビジター見学申し込み', text, mailOptions);
+    emailSent = true;
 
     stage = 'response_generation';
     return responsePage_(nonce, true, '', stage);
   } catch (error) {
-    const errorCode = classifyVisitorError_(error);
+    if (rateLimitKey && !emailSent) releaseEmailRateLimit_(rateLimitKey);
+    const errorCode = classifyVisitorError_(error, stage);
     console.error('Visitor application processing failed (' + errorCode + ', ' + stage + '): ' + String(error && error.message || error));
     return responsePage_(nonce, false, errorCode, stage);
   }
 }
 
-function classifyVisitorError_(error) {
+function classifyVisitorError_(error, stage) {
   const message = String(error && error.message || error);
+  if (stage === 'admin_lookup') return 'admin_lookup_failed';
   if (message === 'Application rate limit reached') return 'rate_limited';
   if (message === 'The Apps Script owner must be the Top Admin account') return 'sender_account_mismatch';
   if (message.indexOf('reCAPTCHA') !== -1) return 'recaptcha_failed';
@@ -91,7 +96,6 @@ function classifyVisitorError_(error) {
 }
 
 function authorizeVisitorMailer() {
-  GmailApp.getAliases();
   getAdminRecipients_();
 }
 
@@ -173,7 +177,7 @@ function verifyRecaptcha_(token) {
   }
 }
 
-function enforceEmailRateLimit_(email) {
+function reserveEmailRateLimit_(email) {
   const lock = LockService.getScriptLock();
   lock.waitLock(5000);
   try {
@@ -181,8 +185,21 @@ function enforceEmailRateLimit_(email) {
     const key = 'visitor-rate-' + digest.map((byte) => ((byte + 256) % 256).toString(16).padStart(2, '0')).join('');
     const cache = CacheService.getScriptCache();
     const count = Number(cache.get(key) || 0);
-    if (count >= 3) throw new Error('Application rate limit reached');
+    if (count >= 5) throw new Error('Application rate limit reached');
     cache.put(key, String(count + 1), 3600);
+    return key;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function releaseEmailRateLimit_(key) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const cache = CacheService.getScriptCache();
+    const count = Number(cache.get(key) || 0);
+    if (count > 0) cache.put(key, String(count - 1), 3600);
   } finally {
     lock.releaseLock();
   }
