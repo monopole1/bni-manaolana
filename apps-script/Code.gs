@@ -68,6 +68,13 @@ function classifyVisitorError_(error) {
   if (message.indexOf('Firestore') !== -1 || message.indexOf('service account') !== -1) {
     return 'admin_lookup_failed';
   }
+  const invalidField = message.match(/^Invalid application field: ([a-zA-Z]+)$/);
+  if (invalidField) return 'invalid_' + invalidField[1];
+  if (message === 'Required consent is missing') return 'consent_required';
+  if (message === 'Invalid applicant email') return 'invalid_email';
+  if (message === 'Invalid BNI experience choice') return 'invalid_experience';
+  if (message === 'Invalid homepage URL') return 'invalid_homepage';
+  if (message === 'Invalid networking interests') return 'invalid_interests';
   if (message.indexOf('Invalid') !== -1 || message.indexOf('Required') !== -1 ||
       message.indexOf('Honeypot') !== -1) {
     return 'invalid_application';
@@ -92,20 +99,20 @@ function validateApplication_(data) {
   }
 
   const application = {
-    event: requireText_(data.event, 100, true),
-    name: requireText_(data.name, 100, true),
-    kana: requireText_(data.kana, 100, true),
-    company: requireText_(data.company, 160, true),
-    title: requireText_(data.title, 100, false),
-    business: requireText_(data.business, 1500, true),
-    email: requireText_(data.email, 254, true),
-    phone: requireText_(data.phone, 40, true),
-    homepage: requireText_(data.homepage, 500, true),
-    inviter: requireText_(data.inviter, 100, true),
-    experience: requireText_(data.experience, 100, true),
+    event: requireText_(data.event, 100, true, 'event'),
+    name: requireText_(data.name, 100, true, 'name'),
+    kana: requireText_(data.kana, 100, true, 'kana'),
+    company: requireText_(data.company, 160, true, 'company'),
+    title: requireText_(data.title, 100, false, 'title'),
+    business: requireText_(data.business, 1500, true, 'business'),
+    email: requireText_(data.email, 254, true, 'email'),
+    phone: requireText_(data.phone, 40, true, 'phone'),
+    homepage: requireText_(data.homepage, 500, true, 'homepage'),
+    inviter: requireText_(data.inviter, 100, true, 'inviter'),
+    experience: requireText_(data.experience, 100, true, 'experience'),
     want: data.want === undefined ? [] : data.want,
-    wantOther: requireText_(data.wantOther, 100, false),
-    message: requireText_(data.message, 2000, false)
+    wantOther: requireText_(data.wantOther, 100, false, 'wantOther'),
+    message: requireText_(data.message, 2000, false, 'message')
   };
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(application.email)) {
@@ -125,16 +132,17 @@ function validateApplication_(data) {
   return application;
 }
 
-function requireText_(value, maxLength, required) {
+function requireText_(value, maxLength, required, fieldName) {
+  const fieldError = fieldName ? 'Invalid application field: ' + fieldName : '';
   if (value === undefined || value === null) {
     if (!required) return '';
-    throw new Error('Required text is missing');
+    throw new Error(fieldError || 'Required text is missing');
   }
-  if (typeof value !== 'string') throw new Error('Text value has an invalid type');
+  if (typeof value !== 'string') throw new Error(fieldError || 'Text value has an invalid type');
 
   const normalized = value.trim();
   if ((required && !normalized) || normalized.length > maxLength) {
-    throw new Error('Text value is empty or too long');
+    throw new Error(fieldError || 'Text value is empty or too long');
   }
   return normalized;
 }

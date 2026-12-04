@@ -718,6 +718,24 @@ incrementHopeCount();
   var closeButton = dialog && dialog.querySelector('.visitor-dialog__close');
   var submitButton = form && form.querySelector('button[type="submit"]');
   var isSubmitting = false;
+  var visitorFailureMessages = {
+    invalid_event: '参加希望日を選び直してから、もう一度送信してください。',
+    invalid_name: 'お名前を確認してください。空欄や文字数超過がないかご確認ください。',
+    invalid_kana: 'ふりがなを確認してください。空欄や文字数超過がないかご確認ください。',
+    invalid_company: '会社名・屋号を確認してください。空欄や文字数超過がないかご確認ください。',
+    invalid_title: '役職の文字数をご確認ください。',
+    invalid_business: '業種・お仕事の内容を確認してください。空欄や文字数超過がないかご確認ください。',
+    invalid_email: 'メールアドレスの形式をご確認ください。',
+    invalid_phone: '携帯電話番号を確認してください。空欄や文字数超過がないかご確認ください。',
+    invalid_homepage: 'ホームページは「https://」または「http://」から入力してください。お持ちでない場合は「なし」と入力してください。',
+    invalid_inviter: 'ご紹介者を選び直してください。',
+    invalid_experience: 'BNIのご経験を選び直してください。',
+    invalid_wantOther: '「その他」の入力を100文字以内にしてください。',
+    invalid_message: 'ご質問・ご要望を2,000文字以内にしてください。',
+    invalid_interests: 'つながりたい職種を選び直してください。',
+    consent_required: '申込者本人の確認と個人情報の利用同意にチェックを入れてください。',
+    invalid_application: '入力内容を確認して、もう一度送信してください。'
+  };
   if (!dialog || !form || !eventList) return;
 
   function nextWednesdays(count) {
@@ -887,14 +905,19 @@ incrementHopeCount();
       var recaptchaToken = await getVisitorRecaptchaToken();
       var result = await sendVisitorApplicationToScript(payload, recaptchaToken);
       if (!result.success) {
-        throw new Error('Visitor application email was not sent (' + (result.errorCode || 'unknown') + ')');
+        var failure = new Error('Visitor application email was not sent (' + (result.errorCode || 'unknown') + ')');
+        failure.code = result.errorCode;
+        throw failure;
       }
 
       form.hidden = true;
       if (success) success.hidden = false;
     } catch (error) {
       console.error('Visitor application submission failed:', error);
-      if (submitError) submitError.textContent = '送信に失敗しました。申込内容は送信されていません。時間をおいて再度お試しください。';
+      if (submitError) {
+        submitError.textContent = visitorFailureMessages[error.code] ||
+          '送信に失敗しました。申込内容は送信されていません。時間をおいて再度お試しください。';
+      }
     } finally {
       isSubmitting = false;
       if (submitButton) {
