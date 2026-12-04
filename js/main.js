@@ -717,6 +717,8 @@ incrementHopeCount();
   var form = document.getElementById('visitor-form');
   var eventList = document.getElementById('visitor-event-list');
   var eventStatus = document.getElementById('visitor-event-status');
+  var eventScrollUp = document.getElementById('visitor-event-scroll-up');
+  var eventScrollDown = document.getElementById('visitor-event-scroll-down');
   var success = document.getElementById('visitor-success');
   var submitError = document.getElementById('visitor-submit-error');
   var closeButton = dialog && dialog.querySelector('.visitor-dialog__close');
@@ -741,6 +743,25 @@ incrementHopeCount();
     invalid_application: '入力内容を確認して、もう一度送信してください。'
   };
   if (!dialog || !form || !eventList) return;
+
+  function updateVisitorEventScrollButtons() {
+    if (eventScrollUp) eventScrollUp.disabled = eventList.scrollTop <= 0;
+    if (eventScrollDown) {
+      eventScrollDown.disabled = eventList.scrollTop + eventList.clientHeight >= eventList.scrollHeight - 1;
+    }
+  }
+
+  eventList.addEventListener('scroll', updateVisitorEventScrollButtons, { passive: true });
+  if (eventScrollUp) {
+    eventScrollUp.addEventListener('click', function () {
+      eventList.scrollBy({ top: -Math.max(120, eventList.clientHeight * 0.75), behavior: 'smooth' });
+    });
+  }
+  if (eventScrollDown) {
+    eventScrollDown.addEventListener('click', function () {
+      eventList.scrollBy({ top: Math.max(120, eventList.clientHeight * 0.75), behavior: 'smooth' });
+    });
+  }
 
   function visitorMeetingOccursOn(item, date) {
     if (!item.start) return false;
@@ -804,21 +825,7 @@ incrementHopeCount();
       var fullDate = date.toLocaleDateString('ja-JP', {
         year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'
       });
-      var startTime = date.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
-      var end = meeting.item.end ? new Date(meeting.item.end) : null;
-      var timeLabel = startTime;
-      if (end && !Number.isNaN(end.getTime())) {
-        var dayOffset = Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) -
-          new Date(new Date(meeting.item.start).getFullYear(), new Date(meeting.item.start).getMonth(),
-            new Date(meeting.item.start).getDate())) / 86400000);
-        var endHours = end.getHours();
-        var endMinutes = end.getMinutes();
-        var endSeconds = end.getSeconds();
-        end = new Date(date);
-        end.setDate(end.getDate() + dayOffset);
-        end.setHours(endHours, endMinutes, endSeconds, 0);
-        timeLabel += '〜' + end.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
-      }
+      var timeLabel = '6:45〜8:30';
       radio.value = fullDate + ' ' + timeLabel;
       var strong = document.createElement('strong');
       strong.textContent = date.toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short' });
@@ -827,6 +834,7 @@ incrementHopeCount();
       label.append(radio, strong, time);
       eventList.appendChild(label);
     });
+    updateVisitorEventScrollButtons();
     if (eventStatus) eventStatus.textContent = '';
   }
 
@@ -888,6 +896,7 @@ incrementHopeCount();
     if (submitError) submitError.textContent = '';
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
+    window.requestAnimationFrame(updateVisitorEventScrollButtons);
   }
 
   document.querySelectorAll('.visitor-trigger').forEach(function (button) {
