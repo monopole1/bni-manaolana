@@ -145,6 +145,7 @@
   .calendar-editor { padding: 16px 12px; }
   .calendar-editor__head { align-items: flex-start; }
   .calendar-editor__auth { align-items: flex-end; flex-direction: column-reverse; gap: 4px; }
+  .login-options { flex-direction: column; align-items: flex-start; }
   .event-form { grid-template-columns: 1fr; gap: 12px; }
   .event-form .event-targets { grid-column: auto; }
   .target-options { display: grid; grid-template-columns: 1fr 1fr; }
