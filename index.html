@@ -49,7 +49,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204e">
 </head>
 <body>
 
@@ -734,6 +734,7 @@
     <fieldset class="visitor-field visitor-field--full">
       <legend class="visitor-label">参加希望日<em>必須</em></legend>
       <div class="visitor-event-list" id="visitor-event-list"></div>
+      <p class="visitor-hint" id="visitor-event-status" role="status" aria-live="polite">定例会の日程を読み込み中…</p>
       <p class="visitor-error" data-error-for="event"></p>
     </fieldset>
 
@@ -915,6 +916,6 @@
   </svg>
 </button>
 
-<script type="module" src="js/main.js?v=20261204d"></script>
+<script type="module" src="js/main.js?v=20261204e"></script>
 </body>
 </html>

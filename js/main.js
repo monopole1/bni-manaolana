@@ -3,6 +3,8 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/fireba
 import {
   getFirestore,
   doc,
+  collection,
+  getDocs,
   onSnapshot,
   runTransaction,
   serverTimestamp
@@ -714,6 +716,7 @@ incrementHopeCount();
   var dialog = document.getElementById('visitor-dialog');
   var form = document.getElementById('visitor-form');
   var eventList = document.getElementById('visitor-event-list');
+  var eventStatus = document.getElementById('visitor-event-status');
   var success = document.getElementById('visitor-success');
   var submitError = document.getElementById('visitor-submit-error');
   var closeButton = dialog && dialog.querySelector('.visitor-dialog__close');
@@ -739,28 +742,103 @@ incrementHopeCount();
   };
   if (!dialog || !form || !eventList) return;
 
-  function nextWednesdays(count) {
-    var dates = [];
-    var date = new Date();
-    date.setHours(6, 30, 0, 0);
-    var daysUntilWednesday = (3 - date.getDay() + 7) % 7;
-    date.setDate(date.getDate() + daysUntilWednesday);
-    if (date <= new Date()) date.setDate(date.getDate() + 7);
-    for (var i = 0; i < count; i++) {
-      dates.push(new Date(date));
-      date.setDate(date.getDate() + 7);
+  function visitorMeetingOccursOn(item, date) {
+    if (!item.start) return false;
+    var start = new Date(item.start);
+    if (Number.isNaN(start.getTime())) return false;
+    var target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    var startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    var dateKey = target.getFullYear() + '-' + String(target.getMonth() + 1).padStart(2, '0') + '-' +
+      String(target.getDate()).padStart(2, '0');
+    if (target < startDay || (Array.isArray(item.excludedDates) && item.excludedDates.includes(dateKey))) {
+      return false;
     }
-    return dates;
+    if (!item.repeat || item.repeat === 'なし') {
+      return target.getTime() === startDay.getTime();
+    }
+    if (item.repeat === '毎日') return true;
+    if (item.repeat === '毎週') return target.getDay() === startDay.getDay();
+    if (item.repeat === '毎月') return target.getDate() === startDay.getDate();
+    if (item.repeat === '毎年') {
+      return target.getMonth() === startDay.getMonth() && target.getDate() === startDay.getDate();
+    }
+    return false;
   }
 
-  nextWednesdays(4).forEach(function (date) {
-    var label = document.createElement('label');
-    label.className = 'visitor-event';
-    var value = date.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }) + ' 6:45〜8:30';
-    label.innerHTML = '<input type="radio" name="event" value="' + value + '"><strong>' +
-      date.toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short' }) +
-      '</strong><span>6:45〜8:30（Zoom）</span>';
-    eventList.appendChild(label);
+  function findUpcomingVisitorMeetings(items) {
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var meetings = [];
+    items.forEach(function (item) {
+      if (!/定例(?:会|ミーティング)|チャプター.?ミーティング|chapter meeting/i.test(String(item.title || ''))) {
+        return;
+      }
+      var start = new Date(item.start);
+      if (Number.isNaN(start.getTime())) return;
+      for (var offset = 0; offset <= 3650; offset++) {
+        var date = new Date(today);
+        date.setDate(date.getDate() + offset);
+        if (!visitorMeetingOccursOn(item, date)) continue;
+        var occurrenceStart = new Date(date);
+        occurrenceStart.setHours(start.getHours(), start.getMinutes(), start.getSeconds(), 0);
+        if (occurrenceStart >= now) meetings.push({ item: item, start: occurrenceStart });
+      }
+    });
+    meetings.sort(function (a, b) { return a.start - b.start; });
+    return meetings.slice(0, 10);
+  }
+
+  function renderVisitorMeetings(meetings) {
+    eventList.textContent = '';
+    if (!meetings.length) {
+      if (eventStatus) eventStatus.textContent = '受付可能な定例会の日程がありません。';
+      return;
+    }
+    meetings.forEach(function (meeting) {
+      var date = meeting.start;
+      var label = document.createElement('label');
+      label.className = 'visitor-event';
+      var radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'event';
+      var fullDate = date.toLocaleDateString('ja-JP', {
+        year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'
+      });
+      var startTime = date.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      var end = meeting.item.end ? new Date(meeting.item.end) : null;
+      var timeLabel = startTime;
+      if (end && !Number.isNaN(end.getTime())) {
+        var dayOffset = Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) -
+          new Date(new Date(meeting.item.start).getFullYear(), new Date(meeting.item.start).getMonth(),
+            new Date(meeting.item.start).getDate())) / 86400000);
+        var endHours = end.getHours();
+        var endMinutes = end.getMinutes();
+        var endSeconds = end.getSeconds();
+        end = new Date(date);
+        end.setDate(end.getDate() + dayOffset);
+        end.setHours(endHours, endMinutes, endSeconds, 0);
+        timeLabel += '〜' + end.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      }
+      radio.value = fullDate + ' ' + timeLabel;
+      var strong = document.createElement('strong');
+      strong.textContent = date.toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short' });
+      var time = document.createElement('span');
+      time.textContent = timeLabel;
+      label.append(radio, strong, time);
+      eventList.appendChild(label);
+    });
+    if (eventStatus) eventStatus.textContent = '';
+  }
+
+  if (eventStatus) eventStatus.textContent = '定例会の日程を読み込み中…';
+  getDocs(collection(counterDb, 'calendarEvents')).then(function (snapshot) {
+    var meetings = findUpcomingVisitorMeetings(snapshot.docs.map(function (eventDoc) {
+      return { id: eventDoc.id, ...eventDoc.data() };
+    }));
+    renderVisitorMeetings(meetings);
+  }).catch(function (error) {
+    console.error('Could not load visitor meeting dates:', error);
+    if (eventStatus) eventStatus.textContent = '定例会の日程を読み込めませんでした。時間をおいて再度お試しください。';
   });
 
   function cleanName(element) {
@@ -856,7 +934,9 @@ incrementHopeCount();
       }
     });
 
-    if (!data.get('event')) setError('event', '参加希望日を選択してください。');
+    if (!data.get('event')) setError('event', eventList.children.length
+      ? '参加希望日を選択してください。'
+      : '参加希望日を読み込めません。日程表示を確認してから、時間をおいて再度お試しください。');
     if (!data.get('experience')) setError('experience', 'BNIのご経験を選択してください。');
     if (!form.elements.selfEntry.checked) setError('selfEntry', '申込者本人であることにチェックを入れてください。');
     if (!form.elements.privacy.checked) setError('privacy', '個人情報の利用に同意してください。');

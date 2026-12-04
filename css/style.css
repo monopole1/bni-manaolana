@@ -187,7 +187,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .visitor-error { min-height: 0; margin: 4px 0 0; color: var(--accent); font-size: 13px; }
 .visitor-error:empty { display: none; }
 .visitor-form__honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.visitor-event-list { display: grid; gap: 8px; }
+.visitor-event-list {
+  display: grid; gap: 8px; max-height: 260px; overflow-y: auto;
+  overscroll-behavior: contain; padding-right: 4px;
+}
 .visitor-event {
   display: flex; align-items: center; gap: 10px;
   min-height: 54px; padding: 10px 12px; border: 1px solid #BEC5D2; border-radius: 6px; cursor: pointer;
