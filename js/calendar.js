@@ -210,7 +210,9 @@ function setEditorVisible() {
         ? '場所・メモを読み込めませんでした。Firestoreのルールを確認してください。'
         : (isAdmin ? currentUser.email + ' でログイン中' : '閲覧権限のみです。管理者アカウントでログインしてください。')))
     : '';
-  loginButton.textContent = currentUser ? 'ログアウト' : 'ログイン';
+  const loginActionLabel = currentUser ? 'ログアウト' : 'ログイン';
+  loginButton.setAttribute('aria-label', loginActionLabel);
+  loginButton.title = loginActionLabel;
 }
 
 function renderAdminList() {
