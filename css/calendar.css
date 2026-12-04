@@ -52,12 +52,14 @@
 .event-list-item--purple { border-left: 5px solid #a855f7; }
 .event-list-item--pink { border-left: 5px solid #ec4899; }
 .calendar-editor { margin-bottom: 24px; padding: 20px; }
-.calendar-editor__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.calendar-editor__head { display: flex; align-items: center; gap: 12px; }
 .calendar-editor__head h2 { margin: 0; color: var(--navy-deep); font-size: 20px; }
-.calendar-editor__auth { display: flex; align-items: center; gap: 12px; }
+.calendar-editor__controls { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+.calendar-editor__auth { display: flex; align-items: center; gap: 8px; }
 .calendar-editor__auth .calendar-status { margin: 0; }
+.calendar-editor__auth .calendar-status:not(:empty) { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .calendar-editor__auth .calendar-status:empty { display: none; }
-.login-options { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.login-options { display: flex; align-items: center; gap: 8px; margin: 0; }
 .login-options[hidden] { display: none; }
 .login-provider { border: 1px solid var(--line); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .login-provider--google { color: #3367d6; }
@@ -143,9 +145,11 @@
   .calendar-home-link { font-size: 13px; }
   .calendar-main { padding: 24px 12px 48px; }
   .calendar-editor { padding: 16px 12px; }
-  .calendar-editor__head { align-items: flex-start; }
-  .calendar-editor__auth { align-items: flex-end; flex-direction: column-reverse; gap: 4px; }
-  .login-options { flex-direction: column; align-items: flex-start; }
+  .calendar-editor__head { gap: 8px; }
+  .calendar-editor__head h2 { font-size: 18px; white-space: nowrap; }
+  .calendar-editor__controls { gap: 6px; }
+  .calendar-editor__auth .calendar-status:not(:empty) { max-width: 100px; }
+  .login-options { flex-direction: row; gap: 6px; }
   .event-form { grid-template-columns: 1fr; gap: 12px; }
   .event-form .event-targets { grid-column: auto; }
   .target-options { display: grid; grid-template-columns: 1fr 1fr; }
