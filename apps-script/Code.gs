@@ -12,17 +12,23 @@ function doPost(e) {
   const nonce = typeof parameters.nonce === 'string' && /^[a-zA-Z0-9-]{16,80}$/.test(parameters.nonce)
     ? parameters.nonce
     : '';
+  let stage = 'request_validation';
 
   try {
     if (!nonce) throw new Error('Invalid request token');
 
+    stage = 'application_validation';
     const payload = JSON.parse(requireText_(parameters.payload, 12000, true));
     const recaptchaToken = requireText_(parameters.recaptchaToken, 4096, true);
     const application = validateApplication_(payload);
+    stage = 'recaptcha_verification';
     verifyRecaptcha_(recaptchaToken);
+    stage = 'rate_limit_check';
     enforceEmailRateLimit_(application.email);
 
+    stage = 'admin_lookup';
     const recipients = getAdminRecipients_();
+    stage = 'sender_check';
     if (Session.getEffectiveUser().getEmail().toLowerCase() !== TOP_ADMIN_EMAIL) {
       throw new Error('The Apps Script owner must be the Top Admin account');
     }
@@ -50,13 +56,15 @@ function doPost(e) {
       replyTo: application.email
     };
     if (recipients.length > 1) mailOptions.bcc = recipients.slice(1).join(',');
+    stage = 'email_delivery';
     GmailApp.sendEmail(recipients[0], '【BNI Mana’olana】ビジター見学申し込み', text, mailOptions);
 
-    return responsePage_(nonce, true);
+    stage = 'response_generation';
+    return responsePage_(nonce, true, '', stage);
   } catch (error) {
     const errorCode = classifyVisitorError_(error);
-    console.error('Visitor application processing failed (' + errorCode + '): ' + String(error && error.message || error));
-    return responsePage_(nonce, false, errorCode);
+    console.error('Visitor application processing failed (' + errorCode + ', ' + stage + '): ' + String(error && error.message || error));
+    return responsePage_(nonce, false, errorCode, stage);
   }
 }
 
@@ -257,12 +265,13 @@ function base64UrlEncodeBytes_(value) {
   return Utilities.base64EncodeWebSafe(value).replace(/=+$/g, '');
 }
 
-function responsePage_(nonce, success, errorCode) {
+function responsePage_(nonce, success, errorCode, stage) {
   const message = JSON.stringify({
     type: 'bni-visitor-application-response',
     nonce: nonce,
     success: success,
-    errorCode: errorCode || ''
+    errorCode: errorCode || '',
+    stage: stage || ''
   });
   const html = '<!doctype html><html><head><meta charset="utf-8"></head><body>' +
     '<script>window.top.postMessage(' + message + ', "*");</script>' +

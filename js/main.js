@@ -111,7 +111,8 @@ function sendVisitorApplicationToScript(payload, recaptchaToken) {
       }
       finish(null, {
         success: event.data.success === true,
-        errorCode: typeof event.data.errorCode === 'string' ? event.data.errorCode : ''
+        errorCode: typeof event.data.errorCode === 'string' ? event.data.errorCode : '',
+        stage: typeof event.data.stage === 'string' ? event.data.stage : ''
       });
     }
 
@@ -905,8 +906,10 @@ incrementHopeCount();
       var recaptchaToken = await getVisitorRecaptchaToken();
       var result = await sendVisitorApplicationToScript(payload, recaptchaToken);
       if (!result.success) {
-        var failure = new Error('Visitor application email was not sent (' + (result.errorCode || 'unknown') + ')');
+        var failureDetails = [result.errorCode || 'unknown', result.stage || 'unknown stage'].join(', ');
+        var failure = new Error('Visitor application email was not sent (' + failureDetails + ')');
         failure.code = result.errorCode;
+        failure.stage = result.stage;
         throw failure;
       }
 
@@ -915,7 +918,13 @@ incrementHopeCount();
     } catch (error) {
       console.error('Visitor application submission failed:', error);
       if (submitError) {
-        submitError.textContent = visitorFailureMessages[error.code] ||
+        var errorCode = error && error.code;
+        var errorStage = error && error.stage;
+        if (errorCode === 'mail_delivery_failed' && errorStage === 'response_generation') {
+          submitError.textContent = '送信後の結果確認で問題が発生しました。重複送信を避けるため、再送信前に運営へご確認ください。';
+          return;
+        }
+        submitError.textContent = visitorFailureMessages[errorCode] ||
           '送信に失敗しました。申込内容は送信されていません。時間をおいて再度お試しください。';
       }
     } finally {
