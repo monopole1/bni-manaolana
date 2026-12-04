@@ -205,6 +205,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .visitor-event-picker:focus-within .visitor-event-scroll { opacity: .78; visibility: visible; pointer-events: auto; }
 .visitor-event-picker:focus-within .visitor-event-scroll:hover { opacity: 1; }
 .visitor-event-scroll:disabled { opacity: .32 !important; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .visitor-event-picker:hover .visitor-event-scroll { opacity: .78; visibility: visible; pointer-events: auto; }
+  .visitor-event-picker:hover .visitor-event-scroll:hover { opacity: 1; }
+}
 .visitor-event {
   display: flex; align-items: center; gap: 10px;
   min-height: 54px; padding: 10px 12px; border: 1px solid #BEC5D2; border-radius: 6px; cursor: pointer;
