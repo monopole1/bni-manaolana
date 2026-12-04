@@ -541,7 +541,7 @@ incrementHopeCount();
     kawata: { photo: 'member-11.png', name: '川田 裕祥', kana: 'かわた ゆうしょう', company: 'エルライズ株式会社', category: '業務改善ITサービス', url: 'https://elrise.co.jp', text: '企業や組織課題に対し、テクノロジー力で柔軟かつ実践的なソリューションを提供しています。経験豊富なエンジニア人材をチーム一員としてご提案・ご提供しています。', contact: '経営コンサルタント・中小企業診断士・ITコンサルタント・OA機器・複合機販売・法人保険営業' },
     ohashiTakao: { photo: 'member-03.png', name: '大橋 孝生', kana: 'おおはし たかお', company: '株式会社エース', category: '内装仕上業', url: 'https://www.as-interior.com/', text: '高い技術力と、どんな内装工事にも対応できる幅広い対応力が強みです。技術を最大限に活かした施工で、お客様に信頼とご満足をお届けします。', contact: '不動産屋・事務機器販売店・元請建設業者・そこぬけ楽しい人' },
     ayabe: { photo: 'member-09.png', name: '綾部 篤', kana: 'あやべ あつし', company: 'ファームリンク株式会社', category: '野菜EC販売', url: 'https://qr.paps.jp/zbiPq', text: 'ネット販売を通じてこだわり食材を安心してご購入いただける環境を提供しています。新商品の販売先や販売戦略・市場調査のご相談も承ります。', contact: 'スーパーバイヤー・飲食店経営者・食品製造業者・食品生産者・OEM製造業' },
-    ueda: { photo: 'Ueda-Yuto.jpg', name: '上田雄大', kana: 'うえだ ゆうと', company: '株式会社ワンダフルライフ', category: 'ファイナンシャルプランナー', url: 'https://w-life.co', text: '資産運用を中心に、固定費や保険の見直しを通じて、お客様の夢や目標の実現をサポートしています。大切なのは「何のために資産運用をするのか」。運用の目的が明確でない方や、将来のお金に漠然とした不安を抱えている方をサポートします。', contact: 'ブライダル関係・不動産業・教育関係・車のディーラー' }
+    ueda: { photo: 'Ueda-Yuto.jpg', name: '上田 雄大', kana: 'うえだ ゆうと', company: '株式会社ワンダフルライフ', category: 'ファイナンシャルプランナー', url: 'https://w-life.co', text: '資産運用を中心に、固定費や保険の見直しを通じて、お客様の夢や目標の実現をサポートしています。大切なのは「何のために資産運用をするのか」。運用の目的が明確でない方や、将来のお金に漠然とした不安を抱えている方をサポートします。', contact: 'ブライダル関係・不動産業・教育関係・車のディーラー' }
   };
   var leadership = [['プレジデント','watanabe'],['バイスプレジデント','ohashiTomoko'],['書記兼会計','watanabeShota'],['エデュケーションコーディネーター','suga']];
   var support = [['ビジターホストコーディネーター、メンターコーディネーター','shiraishi'],['グロースコーディネーター','hashimoto'],['WEBマスター','kawata'],['イベント委員長','inaba'],['BCP委員','ijima'],['推薦のことば担当','watanabeShota'],['ビジターホスト','ueda']];
@@ -571,6 +571,7 @@ incrementHopeCount();
     'https://r.goope.jp/tigerworks': 'tigerworks.jpg',
     'https://elrise.co.jp': 'elrise-20261130.jpg',
     'https://www.as-interior.com/': 'as-interior.jpg',
+    'https://w-life.co': 'w-life.jpg',
     'https://qr.paps.jp/zbiPq': 'ayabe-store.jpg',
     'https://lit.link/uPYRV0vMhvZKXqU7Tdzq6Gk0AP52': 'ijima-laeeb-20261130.jpg'
   };
