@@ -46,6 +46,8 @@ const EVENT_COLORS = new Set(['blue', 'red', 'orange', 'yellow', 'green', 'purpl
 const grid = document.getElementById('calendar-grid');
 const title = document.getElementById('calendar-title');
 const eventList = document.getElementById('event-list');
+const eventListPrev = document.getElementById('event-list-prev');
+const eventListNext = document.getElementById('event-list-next');
 const eventForm = document.getElementById('event-form');
 const occurrenceDeleteButton = document.getElementById('delete-event-occurrence');
 const occurrenceActions = document.getElementById('event-detail-actions');
@@ -86,6 +88,10 @@ function dateKey(date) {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
 }
 
+function localDateTimeKey(date) {
+  return dateKey(date) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+}
+
 function monthKey(date) {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1);
 }
@@ -112,6 +118,19 @@ function formatDateTime(value) {
     year: 'numeric', month: 'numeric', day: 'numeric',
     weekday: 'short', hour: '2-digit', minute: '2-digit'
   });
+}
+
+function formatEventTimeRange(startValue, endValue) {
+  const start = new Date(startValue);
+  const end = new Date(endValue);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return formatDateTime(startValue) + '〜' + formatDateTime(endValue);
+  }
+  const startText = formatDateTime(startValue);
+  const endText = start.toDateString() === end.toDateString()
+    ? end.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+    : formatDateTime(endValue);
+  return startText + '〜' + endText;
 }
 
 function occurrenceDateTime(value, originalStart, occurrenceDate) {
@@ -574,10 +593,30 @@ async function deleteEventOccurrence(item, occurrenceDate) {
 
 function renderList() {
   eventList.textContent = '';
-  const key = monthKey(visibleMonth);
-  const events = eventsCache
-    .filter((item) => item.start && item.start.slice(0, 7) <= key)
-    .sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+  eventList.style.height = 'auto';
+  eventList.style.maxHeight = 'none';
+  eventListPrev.disabled = true;
+  eventListNext.disabled = true;
+  const firstDay = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
+  const lastDay = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0);
+  const events = [];
+  for (let day = new Date(firstDay); day <= lastDay; day.setDate(day.getDate() + 1)) {
+    for (const item of eventsCache) {
+      if (!occursOn(item, day)) continue;
+      const occurrenceDate = dateKey(day);
+      events.push({
+        item,
+        occurrenceDate,
+        start: item.repeat && item.repeat !== 'なし'
+          ? localDateTimeKey(occurrenceDateTime(item.start, item.start, occurrenceDate))
+          : item.start,
+        end: item.repeat && item.repeat !== 'なし'
+          ? localDateTimeKey(occurrenceDateTime(item.end, item.start, occurrenceDate))
+          : item.end
+      });
+    }
+  }
+  events.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
   if (!events.length) {
     const empty = document.createElement('p');
     empty.className = 'event-empty';
@@ -586,20 +625,30 @@ function renderList() {
     return;
   }
 
-  events.forEach((item) => {
+  events.forEach(({ item, occurrenceDate, start, end }) => {
     const row = document.createElement('article');
     row.className = 'event-list-item event-list-item--' + eventColor(item);
     const time = document.createElement('time');
-    time.dateTime = item.start;
-    time.textContent = formatDateTime(item.start) + '〜' + formatDateTime(item.end);
+    time.dateTime = start;
+    time.textContent = formatEventTimeRange(start, end);
     const details = document.createElement('div');
     const name = document.createElement('p');
     name.textContent = item.title;
     const targets = document.createElement('small');
-    targets.textContent = '対象：' + (item.targets || []).join('・') + '／繰り返し：' + (item.repeat || 'なし');
+    targets.textContent = '対象：' + ((item.targets || []).join('・') || 'なし');
     details.append(name, targets);
+    if (currentUser && privateDetailsLoaded) {
+      const privateDetails = privateDetailsCache.get(item.id);
+      const location = document.createElement('small');
+      location.className = 'event-list-private';
+      location.textContent = '場所：' + (privateDetails?.location || '未設定');
+      const memo = document.createElement('small');
+      memo.className = 'event-list-private';
+      memo.textContent = 'メモ：' + (privateDetails?.memo || '未設定');
+      details.append(location, memo);
+    }
     row.append(time, details);
-    row.addEventListener('click', () => showEventDetail(item));
+    row.addEventListener('click', () => showEventDetail(item, occurrenceDate));
 
     if (isAdmin) {
       const actions = document.createElement('div');
@@ -636,6 +685,35 @@ function renderList() {
     }
     eventList.appendChild(row);
   });
+
+  const rows = Array.from(eventList.querySelectorAll('.event-list-item'));
+  const listStyle = window.getComputedStyle(eventList);
+  const rowGap = parseFloat(listStyle.rowGap) || 0;
+  const visibleRows = Math.min(3, rows.length);
+  const visibleHeight = rows.slice(0, visibleRows)
+    .reduce((height, row) => height + row.getBoundingClientRect().height, 0) + rowGap * Math.max(0, visibleRows - 1);
+  eventList.style.maxHeight = 'none';
+  eventList.style.height = visibleHeight + 'px';
+  const scrollByThree = (direction) => {
+    const currentTop = eventList.scrollTop;
+    const currentIndex = rows.findIndex((row) => row.offsetTop >= currentTop - 1);
+    const index = Math.max(0, Math.min(rows.length - 1, (currentIndex < 0 ? 0 : currentIndex) + direction * 3));
+    rows[index]?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  eventListNext.disabled = rows.length <= 3;
+  eventListPrev.onclick = () => scrollByThree(-1);
+  eventListNext.onclick = () => scrollByThree(1);
+  eventList.onscroll = () => {
+    const atStart = eventList.scrollTop <= 1;
+    const atEnd = eventList.scrollTop + eventList.clientHeight >= eventList.scrollHeight - 1;
+    eventListPrev.disabled = atStart;
+    eventListNext.disabled = atEnd;
+  };
+  if (rows.length) {
+    const now = new Date();
+    const nextIndex = events.findIndex(({ start }) => new Date(start) >= now);
+    rows[nextIndex < 0 ? 0 : nextIndex].scrollIntoView({ block: 'start' });
+  }
 }
 
 function renderCalendar() {

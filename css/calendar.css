@@ -44,13 +44,13 @@
 .calendar-event--green { background: #dcfce7; color: #15803d; }
 .calendar-event--purple { background: #f3e8ff; color: #7e22ce; }
 .calendar-event--pink { background: #fce7f3; color: #be185d; }
-.event-list-item--blue { border-left: 5px solid #3b82f6; }
-.event-list-item--red { border-left: 5px solid #ef4444; }
-.event-list-item--orange { border-left: 5px solid #f97316; }
-.event-list-item--yellow { border-left: 5px solid #eab308; }
-.event-list-item--green { border-left: 5px solid #22c55e; }
-.event-list-item--purple { border-left: 5px solid #a855f7; }
-.event-list-item--pink { border-left: 5px solid #ec4899; }
+.event-list-item--blue { border-left: 5px solid #3b82f6; background: #eff6ff; }
+.event-list-item--red { border-left: 5px solid #ef4444; background: #fef2f2; }
+.event-list-item--orange { border-left: 5px solid #f97316; background: #fff7ed; }
+.event-list-item--yellow { border-left: 5px solid #eab308; background: #fefce8; }
+.event-list-item--green { border-left: 5px solid #22c55e; background: #f0fdf4; }
+.event-list-item--purple { border-left: 5px solid #a855f7; background: #faf5ff; }
+.event-list-item--pink { border-left: 5px solid #ec4899; background: #fdf2f8; }
 .calendar-editor { margin-bottom: 24px; padding: 20px; }
 .calendar-editor__head { display: flex; align-items: center; gap: 12px; }
 .calendar-editor__head h2 { margin: 0; color: var(--navy-deep); font-size: 20px; }
@@ -104,7 +104,10 @@
 .admin-list .admin-root-label { flex: 0 0 auto; color: var(--text-mute); font-size: 12px; }
 .event-list-section { margin-top: 24px; padding: 20px; }
 .event-list-section h2 { margin: 0 0 12px; color: var(--navy-deep); font-size: 20px; }
-.event-list { display: grid; gap: 8px; }
+.event-list-controls { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+.event-list-controls button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--navy); font: inherit; cursor: pointer; }
+.event-list-controls button:disabled { opacity: .45; cursor: default; }
+.event-list { display: grid; align-content: start; gap: 8px; overflow-y: auto; scroll-behavior: smooth; }
 .event-list-item { display: grid; grid-template-columns: 145px 1fr auto; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 .event-list-item time { color: var(--accent); font-weight: 700; }
 .event-list-item p { margin: 0; }
