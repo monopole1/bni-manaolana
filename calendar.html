@@ -11,7 +11,7 @@
   <title>チャプターカレンダー｜BNI Mana'olana</title>
   <link rel="icon" href="images/emblem.webp">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/calendar.css?v=20261205d">
+  <link rel="stylesheet" href="css/calendar.css?v=20261205e">
 </head>
 <body class="calendar-page">
   <header class="calendar-header">
@@ -42,7 +42,6 @@
               <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 9a7 7 0 0 0-14 0" />
             </svg>
           </button>
-          <span class="calendar-status" id="login-status" role="status"></span>
         </div>
         <div class="login-options" id="login-options" hidden>
           <button type="button" id="google-login" class="login-provider login-provider--google" aria-label="Googleでログイン" title="Googleでログイン">
@@ -59,6 +58,7 @@
             </svg>
           </button>
         </div>
+        <span class="calendar-status calendar-editor__status" id="login-status" role="status"></span>
       </div>
 
       <section class="admin-panel" id="admin-panel" aria-labelledby="admin-panel-title" hidden>
