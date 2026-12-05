@@ -103,8 +103,9 @@
 .admin-list button { min-height: 34px; padding: 0 10px; color: var(--accent); }
 .admin-list .admin-root-label { flex: 0 0 auto; color: var(--text-mute); font-size: 12px; }
 .event-list-section { margin-top: 24px; padding: 20px; }
-.event-list-section h2 { margin: 0 0 12px; color: var(--navy-deep); font-size: 20px; }
-.event-list-controls { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+.event-list-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.event-list-section h2 { margin: 0; color: var(--navy-deep); font-size: 20px; white-space: nowrap; }
+.event-list-controls { display: flex; flex: 0 0 auto; gap: 8px; }
 .event-list-controls button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--navy); font: inherit; cursor: pointer; }
 .event-list-controls button:disabled { opacity: .45; cursor: default; }
 .event-list { display: grid; align-content: start; gap: 8px; overflow-y: auto; scroll-behavior: smooth; }
@@ -164,5 +165,10 @@
   .calendar-toolbar h1 { font-size: 20px; }
   .calendar-day { min-height: 100px; padding: 5px 3px; }
   .calendar-event { font-size: 9px; }
+  .event-list-section { padding: 16px; }
+  .event-list-header { gap: 6px; }
+  .event-list-section h2 { font-size: 18px; }
+  .event-list-controls { gap: 6px; }
+  .event-list-controls button { padding: 0 8px; font-size: 14px; }
   .event-list-item { grid-template-columns: 1fr; }
 }

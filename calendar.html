@@ -11,7 +11,7 @@
   <title>チャプターカレンダー｜BNI Mana'olana</title>
   <link rel="icon" href="images/emblem.webp">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/calendar.css?v=20261205b">
+  <link rel="stylesheet" href="css/calendar.css?v=20261205c">
 </head>
 <body class="calendar-page">
   <header class="calendar-header">
@@ -145,10 +145,12 @@
     </section>
 
     <section class="event-list-section" aria-labelledby="event-list-title">
-      <h2 id="event-list-title">この月の予定</h2>
-      <div class="event-list-controls" aria-label="予定一覧の移動">
-        <button type="button" id="event-list-prev" aria-label="前の3件">前の3件</button>
-        <button type="button" id="event-list-next" aria-label="次の3件">次の3件</button>
+      <div class="event-list-header">
+        <h2 id="event-list-title">今月の予定</h2>
+        <div class="event-list-controls" aria-label="予定一覧の移動">
+          <button type="button" id="event-list-prev" aria-label="前の3件">前の3件</button>
+          <button type="button" id="event-list-next" aria-label="次の3件">次の3件</button>
+        </div>
       </div>
       <div id="event-list" class="event-list"></div>
     </section>
