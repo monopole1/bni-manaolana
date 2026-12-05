@@ -67,6 +67,8 @@ const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 let visibleMonth = new Date();
 visibleMonth.setDate(1);
 visibleMonth.setHours(0, 0, 0, 0);
+let eventListMonth = '';
+let eventListStartIndex = 0;
 let eventsCache = [];
 let currentUser = null;
 let isAdmin = false;
@@ -226,13 +228,11 @@ function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
     ['繰り返し', item.repeat || 'なし']
   ];
   const privateDetails = privateDetailsCache.get(item.id);
-  if (!currentUser) {
-    rows.push(['場所・メモ', 'ログインすると閲覧できます。']);
-  } else if (!privateDetailsLoaded) {
+  if (currentUser && !privateDetailsLoaded) {
     rows.push(['場所・メモ', privateDetailsError ? '読み込めませんでした。' : '読み込み中…']);
-  } else if (privateDetails) {
-    if (privateDetails.location) rows.push(['場所', privateDetails.location]);
-    if (privateDetails.memo) rows.push(['メモ', privateDetails.memo]);
+  } else if (currentUser && privateDetailsLoaded) {
+    if (privateDetails?.location) rows.push(['場所', privateDetails.location]);
+    if (privateDetails?.memo) rows.push(['メモ', privateDetails.memo]);
   }
   rows.forEach(([label, value]) => {
     const row = document.createElement('div');
@@ -424,12 +424,13 @@ onAuthStateChanged(auth, async (user) => {
   privateDetailsError = false;
   adminAccessError = false;
   currentUser = user;
+  isTopAdmin = Boolean(user && emailKey(user.email) === TOP_ADMIN_EMAIL);
+  isAdmin = isTopAdmin;
   if (activeEvent && document.getElementById('event-detail-dialog').open) {
     showEventDetail(activeEvent, activeOccurrenceDate);
   }
-  isTopAdmin = Boolean(user && emailKey(user.email) === TOP_ADMIN_EMAIL);
-  isAdmin = isTopAdmin;
   setEditorVisible();
+  render();
   if (user) {
     privateDetailsUnsubscribe = onSnapshot(collection(db, 'calendarPrivateDetails'), (snapshot) => {
       privateDetailsCache = new Map(snapshot.docs.map((detailDoc) => [detailDoc.id, detailDoc.data()]));
@@ -724,6 +725,14 @@ function renderList() {
   });
 
   const rows = Array.from(eventList.querySelectorAll('.event-list-item'));
+  const currentMonth = monthKey(visibleMonth);
+  if (eventListMonth !== currentMonth || eventListStartIndex >= rows.length) {
+    eventListMonth = currentMonth;
+    const now = new Date();
+    const nextIndex = events.findIndex(({ start }) => new Date(start) >= now);
+    eventListStartIndex = nextIndex < 0 ? 0 : nextIndex;
+  }
+  eventListStartIndex = Math.min(eventListStartIndex, Math.max(0, rows.length - 1));
   const listStyle = window.getComputedStyle(eventList);
   const rowGap = parseFloat(listStyle.rowGap) || 0;
   const visibleRows = Math.min(3, rows.length);
@@ -731,26 +740,26 @@ function renderList() {
     .reduce((height, row) => height + row.getBoundingClientRect().height, 0) + rowGap * Math.max(0, visibleRows - 1);
   eventList.style.maxHeight = 'none';
   eventList.style.height = visibleHeight + 'px';
-  const scrollByThree = (direction) => {
-    const currentTop = eventList.scrollTop;
-    const currentIndex = rows.findIndex((row) => row.offsetTop >= currentTop - 1);
-    const index = Math.max(0, Math.min(rows.length - 1, (currentIndex < 0 ? 0 : currentIndex) + direction * 3));
-    rows[index]?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const updateListControls = () => {
+    eventListPrev.disabled = eventListStartIndex <= 0;
+    eventListNext.disabled = eventListStartIndex + 3 >= rows.length;
   };
-  eventListNext.disabled = rows.length <= 3;
-  eventListPrev.onclick = () => scrollByThree(-1);
-  eventListNext.onclick = () => scrollByThree(1);
   eventList.onscroll = () => {
-    const atStart = eventList.scrollTop <= 1;
-    const atEnd = eventList.scrollTop + eventList.clientHeight >= eventList.scrollHeight - 1;
-    eventListPrev.disabled = atStart;
-    eventListNext.disabled = atEnd;
+    const visibleIndex = rows.findIndex((row) =>
+      row.offsetTop + row.offsetHeight - rows[0].offsetTop > eventList.scrollTop + 1);
+    if (visibleIndex >= 0) eventListStartIndex = visibleIndex;
+    updateListControls();
   };
-  if (rows.length) {
-    const now = new Date();
-    const nextIndex = events.findIndex(({ start }) => new Date(start) >= now);
-    rows[nextIndex < 0 ? 0 : nextIndex].scrollIntoView({ block: 'start' });
-  }
+  const moveListByThree = (direction) => {
+    const nextIndex = Math.max(0, Math.min(rows.length - 1, eventListStartIndex + direction * 3));
+    eventListStartIndex = nextIndex;
+    eventList.scrollTop = rows[nextIndex].offsetTop - rows[0].offsetTop;
+    updateListControls();
+  };
+  eventListPrev.onclick = () => moveListByThree(-1);
+  eventListNext.onclick = () => moveListByThree(1);
+  if (rows.length) eventList.scrollTop = rows[eventListStartIndex].offsetTop - rows[0].offsetTop;
+  updateListControls();
 }
 
 function renderCalendar() {
