@@ -62,6 +62,7 @@ const adminAddForm = document.getElementById('admin-add-form');
 const adminEmailInput = document.getElementById('admin-email-input');
 const adminList = document.getElementById('admin-list');
 const adminStatus = document.getElementById('admin-status');
+const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 
 let visibleMonth = new Date();
 visibleMonth.setDate(1);
@@ -94,6 +95,39 @@ function localDateTimeKey(date) {
 
 function monthKey(date) {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1);
+}
+
+function appendTextWithLinks(element, value) {
+  const text = String(value || '');
+  const matcher = new RegExp(URL_PATTERN.source, URL_PATTERN.flags);
+  let cursor = 0;
+  let match;
+  while ((match = matcher.exec(text))) {
+    let urlText = match[0];
+    const trailing = urlText.match(/[.,!?;:)\]}、。，！？；：）」』】〉》]+$/u)?.[0] || '';
+    urlText = urlText.slice(0, urlText.length - trailing.length);
+    if (!urlText) continue;
+    element.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+    const anchor = document.createElement('a');
+    anchor.href = /^www\./i.test(urlText) ? 'https://' + urlText : urlText;
+    try {
+      const parsed = new URL(anchor.href);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        element.appendChild(document.createTextNode(urlText));
+      } else {
+        anchor.textContent = urlText;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        anchor.addEventListener('click', (event) => event.stopPropagation());
+        element.appendChild(anchor);
+      }
+    } catch {
+      element.appendChild(document.createTextNode(urlText));
+    }
+    element.appendChild(document.createTextNode(trailing));
+    cursor = match.index + match[0].length;
+  }
+  element.appendChild(document.createTextNode(text.slice(cursor)));
 }
 
 function emailKey(email) {
@@ -167,7 +201,8 @@ function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
   const dialog = document.getElementById('event-detail-dialog');
   const titleElement = document.getElementById('event-detail-title');
   const content = document.getElementById('event-detail-content');
-  titleElement.textContent = item.title;
+  titleElement.textContent = '';
+  appendTextWithLinks(titleElement, item.title);
   content.textContent = '';
   const isRecurring = item.repeat && item.repeat !== 'なし';
   const occurrence = new Date(occurrenceDate + 'T00:00:00');
@@ -204,7 +239,7 @@ function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
     const term = document.createElement('dt');
     const detail = document.createElement('dd');
     term.textContent = label;
-    detail.textContent = value;
+    appendTextWithLinks(detail, value);
     row.append(term, detail);
     content.appendChild(row);
   });
@@ -633,7 +668,7 @@ function renderList() {
     time.textContent = formatEventTimeRange(start, end);
     const details = document.createElement('div');
     const name = document.createElement('p');
-    name.textContent = item.title;
+    appendTextWithLinks(name, item.title);
     const targets = document.createElement('small');
     targets.textContent = '対象：' + ((item.targets || []).join('・') || 'なし');
     details.append(name, targets);
@@ -641,10 +676,12 @@ function renderList() {
       const privateDetails = privateDetailsCache.get(item.id);
       const location = document.createElement('small');
       location.className = 'event-list-private';
-      location.textContent = '場所：' + (privateDetails?.location || '未設定');
+      location.appendChild(document.createTextNode('場所：'));
+      appendTextWithLinks(location, privateDetails?.location || '未設定');
       const memo = document.createElement('small');
       memo.className = 'event-list-private';
-      memo.textContent = 'メモ：' + (privateDetails?.memo || '未設定');
+      memo.appendChild(document.createTextNode('メモ：'));
+      appendTextWithLinks(memo, privateDetails?.memo || '未設定');
       details.append(location, memo);
     }
     row.append(time, details);
