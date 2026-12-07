@@ -254,7 +254,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   height: 100%; max-width: 1280px; margin-inline: auto; padding-inline: 40px;
   display: flex; align-items: center; justify-content: flex-start; gap: 16px;
 }
-.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.brand { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; text-decoration: none; }
 .brand img { width: 56px; height: 49px; object-fit: contain; }
 .brand__text { display: flex; flex-direction: column; gap: 2px; line-height: 1; }
 .brand__bni {
@@ -306,16 +306,18 @@ ul { margin: 0; padding: 0; list-style: none; }
   border-color: var(--accent); background: var(--accent-tint); color: var(--accent);
 }
 
-.gnav { margin-left: auto; }
-.gnav ul { display: flex; align-items: center; gap: 32px; }
+.gnav { flex: 0 0 auto; margin-left: auto; }
+.gnav ul { display: flex; flex-wrap: nowrap; align-items: center; gap: 32px; white-space: nowrap; }
+.gnav li { flex: 0 0 auto; }
 .gnav__utility-item { display: none; }
-.gnav a { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 500; }
+.gnav a { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
 .gnav a:hover { color: var(--accent); }
 .gnav__utility-link { gap: 10px; }
 .gnav__utility-link svg { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gnav .gnav__cta {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px;
+  display: inline-flex; flex: 0 0 auto; align-items: center; min-height: 44px; padding: 0 22px;
   border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700;
+  white-space: nowrap;
 }
 .gnav .gnav__cta:hover { background: var(--accent-dark); color: #fff; }
 
@@ -838,10 +840,18 @@ ul { margin: 0; padding: 0; list-style: none; }
   .recruit__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (min-width: 901px) and (max-width: 1080px) {
-  .gnav ul { gap: 10px; }
-  .gnav a { font-size: 12px; }
-  .gnav .gnav__cta { padding-inline: 14px; }
+@media (min-width: 901px) and (max-width: 1200px) {
+  .site-header__inner { gap: 10px; padding-inline: 24px; }
+  .brand { gap: 8px; }
+  .brand img { width: 48px; height: 42px; }
+  .brand__name { font-size: 19px; }
+  .site-search { flex: 1 1 220px; min-width: 120px; max-width: 360px; }
+  .header-calendar-link, .header-podcast-link, .header-training-link {
+    width: 40px; height: 40px; flex-basis: 40px;
+  }
+  .gnav ul { gap: 12px; }
+  .gnav a { font-size: 13px; }
+  .gnav .gnav__cta { min-height: 40px; padding-inline: 14px; }
 }
 
 /* ----- ハンバーガーメニュー切替（〜900px） ----- */
