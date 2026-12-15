@@ -64,7 +64,7 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           'name', 'kana', 'company', 'category', 'categoryId', 'url', 'text',
-          'contact', 'photo', 'order', 'createdAt', 'updatedAt', 'updatedBy'
+          'contact', 'photo', 'order', 'visible', 'createdAt', 'updatedAt', 'updatedBy'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
@@ -82,6 +82,7 @@ service cloud.firestore {
         && request.resource.data.contact is string
         && request.resource.data.photo is string
         && request.resource.data.order is int
+        && (!('visible' in request.resource.data) || request.resource.data.visible is bool)
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.updatedBy == request.auth.token.email;
@@ -95,7 +96,7 @@ service cloud.firestore {
           'group', 'title', 'memberId', 'order', 'createdAt', 'updatedAt', 'updatedBy'
         ])
         && request.resource.data.keys().hasOnly([
-          'group', 'title', 'memberId', 'order', 'createdAt', 'updatedAt', 'updatedBy'
+          'group', 'title', 'memberId', 'order', 'visible', 'createdAt', 'updatedAt', 'updatedBy'
         ])
         && request.resource.data.group in ['leadership', 'support', 'membership']
         && request.resource.data.title is string
@@ -103,6 +104,7 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 160
         && request.resource.data.memberId is string
         && request.resource.data.order is int
+        && (!('visible' in request.resource.data) || request.resource.data.visible is bool)
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp
         && request.resource.data.updatedBy == request.auth.token.email;

@@ -214,10 +214,10 @@ function refreshInviterOptions(memberRecords, roleRecords) {
     if (['メンバー一覧', 'サポーター一覧'].includes(group.label)) group.remove();
   });
   const groups = [
-    { label: 'メンバー一覧', names: memberRecords.map((member) => member.name) },
-    { label: 'サポーター一覧', names: roleRecords.filter((role) => role.group === 'support').map((role) => {
+    { label: 'メンバー一覧', names: memberRecords.filter((member) => member.visible !== false).map((member) => member.name) },
+    { label: 'サポーター一覧', names: roleRecords.filter((role) => role.visible !== false && role.group === 'support').map((role) => {
       const member = memberRecords.find((entry) => entry.id === role.memberId);
-      return member && member.name;
+      return member && member.visible !== false ? member.name : '';
     }) }
   ];
   groups.forEach((group) => {
@@ -237,12 +237,14 @@ function refreshInviterOptions(memberRecords, roleRecords) {
 }
 
 function renderChapterContent(memberRecords, roleRecords) {
-  const peopleById = new Map(memberRecords.map((person) => [person.id, person]));
+  const activeMembers = memberRecords.filter((person) => person.visible !== false);
+  const activeRoles = roleRecords.filter((role) => role.visible !== false);
+  const peopleById = new Map(activeMembers.map((person) => [person.id, person]));
   const officerLists = document.querySelectorAll('#team .officer-grid');
   roleGroups.forEach((group, index) => {
     const grid = officerLists[index];
     if (!grid) return;
-    const groupRoles = roleRecords.filter((role) => role.group === group.id)
+    const groupRoles = activeRoles.filter((role) => role.group === group.id)
       .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
     grid.replaceChildren(...groupRoles.map((role) => {
       const person = peopleById.get(role.memberId);
@@ -252,7 +254,7 @@ function renderChapterContent(memberRecords, roleRecords) {
   chapterCategories.forEach((category) => {
     const grid = document.querySelector('#' + category.id + ' .member-grid');
     if (!grid) return;
-    const categoryMembers = memberRecords.filter((member) => member.categoryId === category.id)
+    const categoryMembers = activeMembers.filter((member) => member.categoryId === category.id)
       .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
     grid.replaceChildren(...categoryMembers.map(renderMember));
   });

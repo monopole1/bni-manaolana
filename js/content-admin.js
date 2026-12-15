@@ -4,7 +4,7 @@ import {
   getRedirectResult, signOut, onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
-  getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc, deleteDoc,
+  getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc,
   writeBatch, runTransaction, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { defaultPeople, defaultRoles, chapterCategories, roleGroups } from './chapter-data.js';
@@ -43,6 +43,8 @@ const memberSave = document.getElementById('member-save');
 const roleSave = document.getElementById('role-save');
 const memberCancel = document.getElementById('member-cancel');
 const roleCancel = document.getElementById('role-cancel');
+const memberAdd = document.getElementById('member-add');
+const roleAdd = document.getElementById('role-add');
 const categorySelect = document.getElementById('member-category');
 const groupSelect = document.getElementById('role-group');
 const roleMemberSelect = document.getElementById('role-member');
@@ -86,17 +88,21 @@ function appendAction(item, label, action, isDelete) {
 function renderMemberRecords() {
   memberList.replaceChildren();
   const records = Array.from(memberRecords.values()).sort((a, b) =>
+    Number(a.visible === false) - Number(b.visible === false) ||
     chapterCategories.findIndex((entry) => entry.id === a.categoryId) - chapterCategories.findIndex((entry) => entry.id === b.categoryId) ||
     Number(a.order || 0) - Number(b.order || 0) || String(a.name).localeCompare(String(b.name), 'ja')
   );
   roleMemberSelect.replaceChildren(new Option('メンバーを選択', ''));
-  records.forEach((member) => roleMemberSelect.add(new Option(member.name, member.id)));
+  records.forEach((member) => roleMemberSelect.add(new Option(
+    member.name + (member.visible === false ? '（休止中）' : ''), member.id
+  )));
   records.forEach((member) => {
     const item = document.createElement('li');
+    if (member.visible === false) item.classList.add('content-record-list__item--inactive');
     const details = document.createElement('div');
     const name = document.createElement('span');
     name.className = 'content-record-name';
-    name.textContent = member.name;
+    name.textContent = member.name + (member.visible === false ? '（休止中）' : '');
     const category = chapterCategories.find((entry) => entry.id === member.categoryId);
     const meta = document.createElement('span');
     meta.className = 'content-record-meta';
@@ -106,7 +112,7 @@ function renderMemberRecords() {
     actions.className = 'content-record-actions';
     actions.append(
       appendAction(item, '編集', () => editMember(member)),
-      appendAction(item, '削除', () => removeMember(member), true)
+      appendAction(item, member.visible === false ? '再開' : '休止・退会', () => toggleMemberVisibility(member), true)
     );
     item.append(details, actions);
     memberList.appendChild(item);
@@ -117,15 +123,17 @@ function renderMemberRecords() {
 function renderRoleRecords() {
   roleList.replaceChildren();
   const records = Array.from(roleRecords.values()).sort((a, b) =>
+    Number(a.visible === false) - Number(b.visible === false) ||
     roleGroups.findIndex((entry) => entry.id === a.group) - roleGroups.findIndex((entry) => entry.id === b.group) ||
     Number(a.order || 0) - Number(b.order || 0)
   );
   records.forEach((role) => {
     const item = document.createElement('li');
+    if (role.visible === false) item.classList.add('content-record-list__item--inactive');
     const details = document.createElement('div');
     const name = document.createElement('span');
     name.className = 'content-record-name';
-    name.textContent = role.title;
+    name.textContent = role.title + (role.visible === false ? '（休止中）' : '');
     const group = roleGroups.find((entry) => entry.id === role.group);
     const member = memberRecords.get(role.memberId);
     const meta = document.createElement('span');
@@ -136,7 +144,7 @@ function renderRoleRecords() {
     actions.className = 'content-record-actions';
     actions.append(
       appendAction(item, '編集', () => editRole(role)),
-      appendAction(item, '削除', () => removeRole(role), true)
+      appendAction(item, role.visible === false ? '再開' : '休止・退会', () => toggleRoleVisibility(role), true)
     );
     item.append(details, actions);
     roleList.appendChild(item);
@@ -144,6 +152,7 @@ function renderRoleRecords() {
 }
 
 function editMember(member) {
+  memberForm.hidden = false;
   memberForm.elements.id.value = member.id;
   ['name', 'kana', 'company', 'category', 'categoryId', 'url', 'text', 'contact', 'order'].forEach((key) => {
     memberForm.elements[key].value = member[key] ?? (key === 'order' ? 0 : '');
@@ -156,6 +165,7 @@ function editMember(member) {
 }
 
 function editRole(role) {
+  roleForm.hidden = false;
   roleForm.elements.id.value = role.id;
   ['group', 'title', 'memberId', 'order'].forEach((key) => {
     roleForm.elements[key].value = role[key] ?? (key === 'order' ? 0 : '');
@@ -167,6 +177,7 @@ function editRole(role) {
 
 function resetMemberForm() {
   memberForm.reset();
+  memberForm.hidden = true;
   memberForm.elements.id.value = '';
   memberSave.textContent = 'メンバーを追加';
   memberCancel.hidden = true;
@@ -174,6 +185,7 @@ function resetMemberForm() {
 
 function resetRoleForm() {
   roleForm.reset();
+  roleForm.hidden = true;
   roleForm.elements.id.value = '';
   roleSave.textContent = '役職を追加';
   roleCancel.hidden = true;
@@ -197,33 +209,39 @@ function createAudit(batch, action, before, after) {
   });
 }
 
-async function removeMember(member) {
-  if (!window.confirm('メンバー「' + member.name + '」と、この方に設定された役職を削除しますか？')) return;
+async function toggleMemberVisibility(member) {
+  const isActive = member.visible !== false;
+  const action = isActive ? '休止・退会' : '再開';
+  if (!window.confirm('メンバー「' + member.name + '」を' + action + 'しますか？' +
+    (isActive ? 'データは保持され、サイト上では非表示になります。' : 'サイト上に再表示されます。'))) return;
   try {
     const batch = writeBatch(db);
-    batch.delete(doc(db, 'chapterMembers', member.id));
-    const linkedRoles = Array.from(roleRecords.values()).filter((role) => role.memberId === member.id);
-    linkedRoles.forEach((role) => batch.delete(doc(db, 'chapterOfficers', role.id)));
-    createAudit(batch, 'chapter-member-delete', member, null);
+    const updated = { ...member, visible: !isActive, updatedAt: serverTimestamp(), updatedBy: currentUser.email || '' };
+    batch.set(doc(db, 'chapterMembers', member.id), updated);
+    createAudit(batch, isActive ? 'chapter-member-deactivate' : 'chapter-member-reactivate', member, updated);
     await batch.commit();
-    setStatus(memberStatus, 'メンバーと関連する役職を削除しました。');
+    setStatus(memberStatus, isActive ? 'メンバーを休止・退会扱いにし、サイト上で非表示にしました。' : 'メンバーを再開し、サイトに表示しました。');
   } catch (error) {
-    console.error('Failed to delete chapter member:', error);
-    setStatus(memberStatus, 'メンバーを削除できませんでした。Firestoreのルールを確認してください。');
+    console.error('Failed to change chapter member visibility:', error);
+    setStatus(memberStatus, 'メンバーの表示状態を変更できませんでした。Firestoreのルールを確認してください。');
   }
 }
 
-async function removeRole(role) {
-  if (!window.confirm('役職「' + role.title + '」を削除しますか？')) return;
+async function toggleRoleVisibility(role) {
+  const isActive = role.visible !== false;
+  const action = isActive ? '休止・退会' : '再開';
+  if (!window.confirm('役職「' + role.title + '」を' + action + 'しますか？' +
+    (isActive ? 'データは保持され、サイト上では非表示になります。' : 'サイト上に再表示されます。'))) return;
   try {
     const batch = writeBatch(db);
-    batch.delete(doc(db, 'chapterOfficers', role.id));
-    createAudit(batch, 'chapter-role-delete', role, null);
+    const updated = { ...role, visible: !isActive, updatedAt: serverTimestamp(), updatedBy: currentUser.email || '' };
+    batch.set(doc(db, 'chapterOfficers', role.id), updated);
+    createAudit(batch, isActive ? 'chapter-role-deactivate' : 'chapter-role-reactivate', role, updated);
     await batch.commit();
-    setStatus(roleStatus, '役職を削除しました。');
+    setStatus(roleStatus, isActive ? '役職を休止・退会扱いにし、サイト上で非表示にしました。' : '役職を再開し、サイトに表示しました。');
   } catch (error) {
-    console.error('Failed to delete chapter role:', error);
-    setStatus(roleStatus, '役職を削除できませんでした。Firestoreのルールを確認してください。');
+    console.error('Failed to change chapter role visibility:', error);
+    setStatus(roleStatus, '役職の表示状態を変更できませんでした。Firestoreのルールを確認してください。');
   }
 }
 
@@ -333,6 +351,7 @@ memberForm.addEventListener('submit', async (event) => {
       contact: String(formData.get('contact') || '').trim(),
       photo: uploadedPhoto || photoInput || (existing && existing.photo) || '',
       order: Number(formData.get('order') || 0),
+      visible: existing ? existing.visible !== false : true,
       createdAt: existing && existing.createdAt ? existing.createdAt : serverTimestamp(),
       updatedAt: serverTimestamp(),
       updatedBy: currentUser.email || ''
@@ -368,6 +387,7 @@ roleForm.addEventListener('submit', async (event) => {
       title: String(formData.get('title') || '').trim(),
       memberId: String(formData.get('memberId') || ''),
       order: Number(formData.get('order') || 0),
+      visible: existing ? existing.visible !== false : true,
       createdAt: existing && existing.createdAt ? existing.createdAt : serverTimestamp(),
       updatedAt: serverTimestamp(),
       updatedBy: currentUser.email || ''
@@ -391,6 +411,18 @@ roleForm.addEventListener('submit', async (event) => {
 
 memberCancel.addEventListener('click', resetMemberForm);
 roleCancel.addEventListener('click', resetRoleForm);
+memberAdd.addEventListener('click', () => {
+  resetMemberForm();
+  memberForm.hidden = false;
+  memberForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  memberForm.elements.name.focus({ preventScroll: true });
+});
+roleAdd.addEventListener('click', () => {
+  resetRoleForm();
+  roleForm.hidden = false;
+  roleForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  roleForm.elements.group.focus({ preventScroll: true });
+});
 
 async function importDefaults() {
   if (!isAdmin) return;
@@ -421,6 +453,7 @@ async function importDefaults() {
         transaction.set(doc(db, 'chapterMembers', id), {
           ...person,
           order: order < 0 ? 0 : order,
+          visible: true,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
           updatedBy: currentUser.email || ''
@@ -431,6 +464,7 @@ async function importDefaults() {
         title: role.title,
         memberId: role.memberId,
         order: role.order,
+        visible: true,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         updatedBy: currentUser.email || ''
