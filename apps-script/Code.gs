@@ -36,7 +36,7 @@ function doPost(e) {
     }
 
     const text = [
-      'ビジター見学の申込がありました。',
+      'ビジター見学のお申し込み内容をお知らせします。',
       '',
       `参加希望日：${application.event}`,
       `お名前：${application.name}`,
@@ -57,9 +57,13 @@ function doPost(e) {
       name: 'BNI Mana’olana 見学申込',
       replyTo: application.email
     };
-    if (recipients.length > 1) mailOptions.bcc = recipients.slice(1).join(',');
+    const bccRecipients = new Set(recipients.slice(1).map((email) => email.toLowerCase()));
+    if (application.email.toLowerCase() !== recipients[0].toLowerCase()) {
+      bccRecipients.add(application.email.toLowerCase());
+    }
+    if (bccRecipients.size) mailOptions.bcc = Array.from(bccRecipients).join(',');
     stage = 'email_delivery';
-    GmailApp.sendEmail(recipients[0], '【BNI Mana’olana】ビジター見学申し込み', text, mailOptions);
+    GmailApp.sendEmail(recipients[0], '【BNI Mana’olana】ビジター見学申し込み内容', text, mailOptions);
     emailSent = true;
 
     stage = 'response_generation';
