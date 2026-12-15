@@ -299,7 +299,10 @@ function renderAdminList() {
     } else {
       const removeButton = document.createElement('button');
       removeButton.type = 'button';
-      removeButton.textContent = '削除';
+      removeButton.className = 'admin-remove-button';
+      removeButton.setAttribute('aria-label', admin.email + ' を管理者から削除');
+      removeButton.title = admin.email + ' を削除';
+      removeButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>';
       removeButton.addEventListener('click', () => removeAdmin(admin.email));
       item.appendChild(removeButton);
     }
@@ -309,7 +312,7 @@ function renderAdminList() {
 
 async function removeAdmin(email) {
   if (!isAdmin || !currentUser || emailKey(email) === TOP_ADMIN_EMAIL) return;
-  if (!window.confirm(email + ' を管理者から削除しますか？')) return;
+  if (!window.confirm('管理者 ' + email + ' を削除しますか？')) return;
   adminStatus.textContent = '';
   try {
     await deleteDoc(doc(db, 'calendarAdmins', emailKey(email)));
