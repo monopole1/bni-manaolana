@@ -7,7 +7,7 @@ import {
   getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc,
   writeBatch, runTransaction, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { defaultPeople, defaultRoles, chapterCategories, roleGroups } from './chapter-data.js';
+import { defaultPeople, defaultRoles, defaultSupporters, chapterCategories, roleGroups } from './chapter-data.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDqVXBRQ0DCcoMN-GX-TvDvGOfODmhYH6Q',
@@ -35,21 +35,30 @@ const importSection = document.getElementById('content-import');
 const importButton = document.getElementById('content-import-defaults');
 const memberForm = document.getElementById('member-editor-form');
 const roleForm = document.getElementById('role-editor-form');
+const supporterForm = document.getElementById('supporter-editor-form');
 const memberList = document.getElementById('member-record-list');
 const roleList = document.getElementById('role-record-list');
+const supporterList = document.getElementById('supporter-record-list');
 const memberStatus = document.getElementById('member-status');
 const roleStatus = document.getElementById('role-status');
+const supporterStatus = document.getElementById('supporter-status');
 const memberSave = document.getElementById('member-save');
 const roleSave = document.getElementById('role-save');
+const supporterSave = document.getElementById('supporter-save');
 const memberCancel = document.getElementById('member-cancel');
 const roleCancel = document.getElementById('role-cancel');
+const supporterCancel = document.getElementById('supporter-cancel');
 const memberAdd = document.getElementById('member-add');
 const roleAdd = document.getElementById('role-add');
+const supporterAdd = document.getElementById('supporter-add');
+const supporterImportSection = document.getElementById('supporter-import');
+const supporterImportButton = document.getElementById('supporter-import-defaults');
 const categorySelect = document.getElementById('member-category');
 const groupSelect = document.getElementById('role-group');
 const roleMemberSelect = document.getElementById('role-member');
 const memberRecords = new Map();
 const roleRecords = new Map();
+const supporterRecords = new Map();
 const unsubscribe = [];
 let currentUser = null;
 let isAdmin = false;
@@ -69,6 +78,7 @@ function clearSubscriptions() {
   unsubscribe.splice(0).forEach((stop) => stop());
   memberRecords.clear();
   roleRecords.clear();
+  supporterRecords.clear();
 }
 
 function snapshotData(snapshot, map) {
@@ -151,6 +161,34 @@ function renderRoleRecords() {
   });
 }
 
+function renderSupporterRecords() {
+  supporterList.replaceChildren();
+  const records = Array.from(supporterRecords.values()).sort((a, b) =>
+    Number(a.visible === false) - Number(b.visible === false) ||
+    Number(a.order || 0) - Number(b.order || 0) || String(a.name).localeCompare(String(b.name), 'ja')
+  );
+  records.forEach((supporter) => {
+    const item = document.createElement('li');
+    if (supporter.visible === false) item.classList.add('content-record-list__item--inactive');
+    const details = document.createElement('div');
+    const name = document.createElement('span');
+    name.className = 'content-record-name';
+    name.textContent = supporter.name + (supporter.visible === false ? '（休止中）' : '');
+    const meta = document.createElement('span');
+    meta.className = 'content-record-meta';
+    meta.textContent = [supporter.chapter, supporter.title, supporter.company].filter(Boolean).join(' · ');
+    details.append(name, meta);
+    const actions = document.createElement('div');
+    actions.className = 'content-record-actions';
+    actions.append(
+      appendAction(item, '編集', () => editSupporter(supporter)),
+      appendAction(item, supporter.visible === false ? '再開' : '休止・退会', () => toggleSupporterVisibility(supporter), true)
+    );
+    item.append(details, actions);
+    supporterList.appendChild(item);
+  });
+}
+
 function editMember(member) {
   memberForm.hidden = false;
   memberForm.elements.id.value = member.id;
@@ -175,6 +213,19 @@ function editRole(role) {
   roleForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+function editSupporter(supporter) {
+  supporterForm.hidden = false;
+  supporterForm.elements.id.value = supporter.id;
+  ['name', 'kana', 'chapter', 'title', 'company', 'category', 'url', 'text', 'contact', 'order'].forEach((key) => {
+    supporterForm.elements[key].value = supporter[key] ?? (key === 'order' ? 0 : '');
+  });
+  supporterForm.elements.photoUrl.value = supporter.photo || '';
+  supporterForm.elements.photoFile.value = '';
+  supporterSave.textContent = '変更を保存';
+  supporterCancel.hidden = false;
+  supporterForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function resetMemberForm() {
   memberForm.reset();
   memberForm.hidden = true;
@@ -189,6 +240,14 @@ function resetRoleForm() {
   roleForm.elements.id.value = '';
   roleSave.textContent = '役職を追加';
   roleCancel.hidden = true;
+}
+
+function resetSupporterForm() {
+  supporterForm.reset();
+  supporterForm.hidden = true;
+  supporterForm.elements.id.value = '';
+  supporterSave.textContent = 'サポーターを追加';
+  supporterCancel.hidden = true;
 }
 
 function createAudit(batch, action, before, after) {
@@ -244,6 +303,25 @@ async function toggleRoleVisibility(role) {
   } catch (error) {
     console.error('Failed to change chapter role visibility:', error);
     setStatus(roleStatus, '役職の表示状態を変更できませんでした。Firestoreのルールを確認してください。');
+  }
+}
+
+async function toggleSupporterVisibility(supporter) {
+  const isActive = supporter.visible !== false;
+  const action = isActive ? '休止・退会' : '再開';
+  if (!window.confirm('チャプターサポーター「' + supporter.name + '」を' + action + 'しますか？' +
+    (isActive ? 'データは保持され、サイト上では非表示になります。' : 'サイト上に再表示されます。'))) return;
+  try {
+    const batch = writeBatch(db);
+    const { id, ...supporterData } = supporter;
+    const updated = { ...supporterData, visible: !isActive, updatedAt: serverTimestamp(), updatedBy: currentUser.email || '' };
+    batch.set(doc(db, 'chapterSupporters', supporter.id), updated);
+    createAudit(batch, isActive ? 'chapter-supporter-deactivate' : 'chapter-supporter-reactivate', supporter, { ...updated, id });
+    await batch.commit();
+    setStatus(supporterStatus, isActive ? 'サポーターを休止・退会扱いにし、サイト上で非表示にしました。' : 'サポーターを再開し、サイトに表示しました。');
+  } catch (error) {
+    console.error('Failed to change chapter supporter visibility:', error);
+    setStatus(supporterStatus, 'サポーターの表示状態を変更できませんでした。Firestoreのルールを確認してください。');
   }
 }
 
@@ -411,8 +489,66 @@ roleForm.addEventListener('submit', async (event) => {
   }
 });
 
+supporterForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!isAdmin || !currentUser) return;
+  setStatus(supporterStatus, '保存しています…');
+  supporterSave.disabled = true;
+  try {
+    const formData = new FormData(supporterForm);
+    const existingId = String(formData.get('id') || '');
+    const id = existingId || doc(collection(db, 'chapterSupporters')).id;
+    const existing = supporterRecords.get(id);
+    const file = supporterForm.elements.photoFile.files[0];
+    const url = String(formData.get('url') || '').trim();
+    const photoInput = String(formData.get('photoUrl') || '').trim();
+    if (url && !/^https?:\/\//i.test(url)) throw new Error('ホームページURLは http:// または https:// で入力してください。');
+    if (photoInput && !/^https?:\/\//i.test(photoInput) && !/^(?:images\/)?[a-z0-9._-]+\.(?:png|jpe?g|webp)$/i.test(photoInput)) {
+      throw new Error('写真は http(s) のURL、または画像ファイル名で入力してください。');
+    }
+    const name = String(formData.get('name') || '').trim();
+    const company = String(formData.get('company') || '').trim();
+    const chapter = String(formData.get('chapter') || '').trim();
+    const title = String(formData.get('title') || '').trim();
+    if (!name || !company || !chapter || !title) throw new Error('氏名、チャプター名、役職名、会社名を入力してください。');
+    if (file) setStatus(supporterStatus, '写真をTop Adminへ送信しています…');
+    const uploadedPhoto = await emailMemberPhotoToTopAdmin(file, name, company);
+    const record = {
+      name,
+      kana: String(formData.get('kana') || '').trim(),
+      chapter,
+      title,
+      company,
+      category: String(formData.get('category') || '').trim(),
+      url,
+      text: String(formData.get('text') || '').trim(),
+      contact: String(formData.get('contact') || '').trim(),
+      photo: uploadedPhoto || photoInput || (existing && existing.photo) || '',
+      order: Number(formData.get('order') || 0),
+      visible: existing ? existing.visible !== false : true,
+      createdAt: existing && existing.createdAt ? existing.createdAt : serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      updatedBy: currentUser.email || ''
+    };
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'chapterSupporters', id), record);
+    createAudit(batch, existing ? 'chapter-supporter-update' : 'chapter-supporter-create', existing, { id, ...record });
+    await batch.commit();
+    resetSupporterForm();
+    setStatus(supporterStatus, uploadedPhoto
+      ? '写真をTop Adminへメール送信し、サポーター情報に「' + uploadedPhoto + '」を登録しました。GitHubのimages/へ同じファイル名で追加すると表示されます。'
+      : 'サポーター情報を保存しました。サイトに反映されています。');
+  } catch (error) {
+    console.error('Failed to save chapter supporter:', error);
+    setStatus(supporterStatus, error.message || 'サポーター情報を保存できませんでした。Firestoreのルールを確認してください。');
+  } finally {
+    supporterSave.disabled = false;
+  }
+});
+
 memberCancel.addEventListener('click', resetMemberForm);
 roleCancel.addEventListener('click', resetRoleForm);
+supporterCancel.addEventListener('click', resetSupporterForm);
 memberAdd.addEventListener('click', () => {
   resetMemberForm();
   memberForm.hidden = false;
@@ -424,6 +560,47 @@ roleAdd.addEventListener('click', () => {
   roleForm.hidden = false;
   roleForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
   roleForm.elements.group.focus({ preventScroll: true });
+});
+supporterAdd.addEventListener('click', () => {
+  resetSupporterForm();
+  supporterForm.hidden = false;
+  supporterForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  supporterForm.elements.name.focus({ preventScroll: true });
+});
+
+supporterImportButton.addEventListener('click', async () => {
+  if (!isAdmin || !currentUser) return;
+  supporterImportButton.disabled = true;
+  setStatus(supporterStatus, '既存サポーターを登録しています…');
+  try {
+    await runTransaction(db, async (transaction) => {
+      const markerRef = doc(db, 'siteContentMeta', 'supportersImported');
+      const marker = await transaction.get(markerRef);
+      if (marker.exists()) return;
+      const entries = await Promise.all(Object.entries(defaultSupporters).map(async ([id]) =>
+        [id, await transaction.get(doc(db, 'chapterSupporters', id))]
+      ));
+      const now = serverTimestamp();
+      entries.forEach(([id, snapshot]) => {
+        if (snapshot.exists()) return;
+        const supporter = defaultSupporters[id];
+        transaction.set(doc(db, 'chapterSupporters', id), {
+          ...supporter,
+          visible: true,
+          createdAt: now,
+          updatedAt: now,
+          updatedBy: currentUser.email || ''
+        });
+      });
+      transaction.set(markerRef, { importedAt: now, importedBy: currentUser.email || '', version: 1 });
+    });
+    setStatus(supporterStatus, '既存サポーターを管理画面へ登録しました。');
+  } catch (error) {
+    console.error('Failed to import chapter supporters:', error);
+    setStatus(supporterStatus, '既存サポーターを登録できませんでした。Firestoreのルールを確認してください。');
+  } finally {
+    supporterImportButton.disabled = false;
+  }
 });
 
 async function importDefaults() {
@@ -500,9 +677,19 @@ function startContentListeners() {
     console.error('Failed to read chapter roles for admin:', error);
     setStatus(status, '役職情報を読み込めませんでした。Firestoreのルールを確認してください。');
   }));
+  unsubscribe.push(onSnapshot(collection(db, 'chapterSupporters'), (snapshot) => {
+    snapshotData(snapshot, supporterRecords);
+    renderSupporterRecords();
+  }, (error) => {
+    console.error('Failed to read chapter supporters for admin:', error);
+    setStatus(supporterStatus, 'サポーター情報を読み込めませんでした。Firestoreのルールを確認してください。');
+  }));
   unsubscribe.push(onSnapshot(doc(db, 'siteContentMeta', 'defaultsImported'), (snapshot) => {
     importSection.hidden = snapshot.exists();
   }, (error) => console.error('Failed to read content import status:', error)));
+  unsubscribe.push(onSnapshot(doc(db, 'siteContentMeta', 'supportersImported'), (snapshot) => {
+    supporterImportSection.hidden = snapshot.exists();
+  }, (error) => console.error('Failed to read supporter import status:', error)));
 }
 
 async function loginWith(provider, providerName) {
@@ -539,6 +726,7 @@ onAuthStateChanged(auth, async (user) => {
   importSection.hidden = true;
   memberList.replaceChildren();
   roleList.replaceChildren();
+  supporterList.replaceChildren();
   loginActions.hidden = Boolean(user);
   authenticated.hidden = !user;
   if (!user) {

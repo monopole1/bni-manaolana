@@ -25,12 +25,15 @@ const homepageSnapshots = {
   'https://elrise.co.jp': 'elrise-20261130.jpg',
   'https://www.as-interior.com/': 'as-interior.jpg',
   'https://w-life.co': 'w-life.jpg',
+  'https://bula-earth.com/': 'bula-earth.jpg',
+  'https://bidocoro.jp/': 'bidocoro.jpg',
   'https://qr.paps.jp/zbiPq': 'ayabe-store.jpg',
   'https://lit.link/uPYRV0vMhvZKXqU7Tdzq6Gk0AP52': 'ijima-laeeb-20261130.jpg'
 };
 
 let members = null;
 let roles = null;
+let supporters = null;
 let isInitialized = false;
 
 function safeUrl(value) {
@@ -53,10 +56,17 @@ function appendLines(element, value) {
   });
 }
 
-function createPhoto(source, alt, size) {
+function createPhoto(source, alt, size, showPending = false) {
   const photo = document.createElement('div');
   photo.className = 'photo';
   const src = imageSource(source);
+  const showPendingLabel = () => {
+    photo.classList.add('photo--pending');
+    photo.replaceChildren();
+    const label = document.createElement('span');
+    label.textContent = '審査中';
+    photo.appendChild(label);
+  };
   if (src) {
     const image = document.createElement('img');
     image.src = src;
@@ -64,7 +74,14 @@ function createPhoto(source, alt, size) {
     image.width = size;
     image.height = size;
     image.loading = 'lazy';
+    if (showPending) image.addEventListener('error', showPendingLabel, { once: true });
     photo.appendChild(image);
+    if (showPending) {
+      image.addEventListener('load', () => photo.classList.remove('photo--pending'), { once: true });
+      photo.classList.add('photo--pending');
+    }
+  } else if (showPending) {
+    showPendingLabel();
   } else {
     photo.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>';
   }
@@ -95,7 +112,7 @@ function makeHomepagePreview(url, company) {
 function renderOfficer(role, person) {
   const item = document.createElement('li');
   item.className = 'officer';
-  item.appendChild(createPhoto(person.photo, role.title + ' ' + person.name, 136));
+  item.appendChild(createPhoto(person.photo, role.title + ' ' + person.name, 136, true));
   const title = document.createElement('p');
   title.className = 'officer__role';
   title.textContent = role.title;
@@ -147,13 +164,72 @@ function renderOfficer(role, person) {
   return item;
 }
 
+function renderSupporter(supporter) {
+  const item = document.createElement('li');
+  item.className = 'officer';
+  item.dataset.supporterId = supporter.id;
+  item.appendChild(createPhoto(supporter.photo, supporter.title + ' ' + supporter.name, 136, true));
+  const chapter = document.createElement('p');
+  chapter.className = 'officer__chapter';
+  chapter.textContent = supporter.chapter || '';
+  item.appendChild(chapter);
+  const title = document.createElement('p');
+  title.className = 'officer__role';
+  title.textContent = supporter.title || '';
+  item.appendChild(title);
+  const name = document.createElement('p');
+  name.className = 'officer__name';
+  name.textContent = supporter.name || '';
+  item.appendChild(name);
+  const company = document.createElement('p');
+  company.className = 'officer__company';
+  appendLines(company, [supporter.company, supporter.category].filter(Boolean).join('\n'));
+  item.appendChild(company);
+  const url = safeUrl(supporter.url);
+  if (url) {
+    const link = document.createElement('a');
+    link.className = 'officer__link';
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'ホームページ';
+    item.appendChild(link);
+    const preview = makeHomepagePreview(url, supporter.company || supporter.name);
+    if (preview) item.appendChild(preview);
+  }
+  const description = document.createElement('p');
+  description.className = 'officer__text js-read-more-text';
+  appendLines(description, supporter.text || '');
+  if (supporter.contact) {
+    description.appendChild(document.createElement('br'));
+    const label = document.createElement('span');
+    label.className = 'contact-list-label';
+    label.textContent = 'コンタクトリスト';
+    description.append(label, document.createElement('br'));
+    appendLines(description, supporter.contact);
+  }
+  item.appendChild(description);
+  const more = document.createElement('button');
+  more.className = 'read-more js-read-more';
+  more.type = 'button';
+  more.setAttribute('aria-expanded', 'false');
+  more.textContent = 'もっと読む';
+  more.addEventListener('click', () => {
+    const expanded = description.classList.toggle('is-expanded');
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? '閉じる' : 'もっと読む';
+  });
+  item.appendChild(more);
+  return item;
+}
+
 function renderMember(member) {
   const item = document.createElement('li');
   item.className = 'member';
   item.dataset.homepage = safeUrl(member.url);
   const head = document.createElement('div');
   head.className = 'member__head';
-  head.appendChild(createPhoto(member.photo, member.name + ' ' + member.category, 136));
+  head.appendChild(createPhoto(member.photo, member.name + ' ' + member.category, 136, true));
   const info = document.createElement('div');
   info.className = 'member__info';
   const category = document.createElement('span');
@@ -259,6 +335,16 @@ function renderChapterContent(memberRecords, roleRecords) {
     grid.replaceChildren(...categoryMembers.map(renderMember));
   });
   refreshInviterOptions(memberRecords, roleRecords);
+  const supporterGrid = document.querySelector('#chapter-supporters .officer-grid');
+  if (supporterGrid && supporters) {
+    const supporterIds = new Set(supporters.map((entry) => entry.id));
+    supporterGrid.querySelectorAll('[data-supporter-id]').forEach((item) => {
+      if (supporterIds.has(item.dataset.supporterId)) item.remove();
+    });
+    const activeSupporters = supporters.filter((entry) => entry.visible !== false)
+      .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+    activeSupporters.forEach((entry) => supporterGrid.appendChild(renderSupporter(entry)));
+  }
 }
 
 function useLiveContent() {
@@ -280,3 +366,7 @@ onSnapshot(collection(db, 'chapterOfficers'), (snapshot) => {
   roles = snapshot.docs;
   useLiveContent();
 }, (error) => console.error('Failed to load chapter roles:', error));
+onSnapshot(collection(db, 'chapterSupporters'), (snapshot) => {
+  supporters = snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }));
+  useLiveContent();
+}, (error) => console.error('Failed to load chapter supporters:', error));

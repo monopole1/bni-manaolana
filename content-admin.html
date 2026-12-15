@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>メンバー・役職管理｜BNI Mana'olana</title>
   <link rel="icon" href="images/emblem.webp">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261215g">
   <link rel="stylesheet" href="css/calendar.css?v=20261215a">
-  <link rel="stylesheet" href="css/content-admin.css?v=20261215b">
+  <link rel="stylesheet" href="css/content-admin.css?v=20261215c">
 </head>
 <body class="content-admin-page">
   <header class="calendar-header">
@@ -94,9 +94,41 @@
         <p class="content-editor-status" id="role-status" role="status"></p>
         <ul class="content-record-list" id="role-record-list"></ul>
       </section>
+
+      <section class="content-editor-section" aria-labelledby="supporter-editor-title">
+        <div class="content-editor-heading">
+          <h2 id="supporter-editor-title">チャプターサポーターの追加・変更</h2>
+          <button type="button" class="content-primary-button" id="supporter-add">サポーターを追加</button>
+        </div>
+        <div class="content-import content-supporter-import" id="supporter-import" hidden>
+          <div><p>現在サイトに掲載中のサポーターを管理画面へ登録します。</p></div>
+          <button type="button" class="content-primary-button" id="supporter-import-defaults">既存サポーターを登録</button>
+        </div>
+        <form id="supporter-editor-form" class="content-editor-form" hidden>
+          <input type="hidden" name="id">
+          <label>氏名<input name="name" required maxlength="100"></label>
+          <label>ふりがな<input name="kana" maxlength="100"></label>
+          <label>チャプター名<input name="chapter" required maxlength="100"></label>
+          <label>役職名<input name="title" required maxlength="160"></label>
+          <label>会社名・屋号<input name="company" required maxlength="160"></label>
+          <label>専門分野<input name="category" required maxlength="120"></label>
+          <label>ホームページURL<input name="url" type="url" maxlength="500" placeholder="https://example.co.jp"></label>
+          <label>表示順<input name="order" type="number" min="0" step="1" value="0"><small>非表示にする場合は「休止・退会」を使用します。</small></label>
+          <label class="content-field--wide">紹介文<textarea name="text" rows="4" maxlength="2000"></textarea></label>
+          <label class="content-field--wide">コンタクトリスト<textarea name="contact" rows="2" maxlength="1000"></textarea></label>
+          <label class="content-field--wide">写真URLまたは画像ファイル名<input name="photoUrl" maxlength="1000" placeholder="member-12.png または https://..."></label>
+          <label class="content-field--wide">プロフィール写真を選択<input name="photoFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG・PNG・WebP、5MBまで。保存時にTop Adminへ元のファイル名で添付メールを送信します。</small></label>
+          <div class="content-form-actions content-field--wide">
+            <button type="submit" class="content-primary-button" id="supporter-save">サポーターを追加</button>
+            <button type="button" class="content-secondary-button" id="supporter-cancel" hidden>編集をキャンセル</button>
+          </div>
+        </form>
+        <p class="content-editor-status" id="supporter-status" role="status"></p>
+        <ul class="content-record-list" id="supporter-record-list"></ul>
+      </section>
     </section>
   </main>
 
-  <script type="module" src="js/content-admin.js?v=20261215d"></script>
+  <script type="module" src="js/content-admin.js?v=20261215e"></script>
 </body>
 </html>

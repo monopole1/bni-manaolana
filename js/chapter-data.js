@@ -39,6 +39,11 @@ export const defaultRoles = [
   { id: 'membership-3', group: 'membership', title: 'メンバーシップ委員ディベロップメント担当', memberId: 'inaba', order: 3 }
 ];
 
+export const defaultSupporters = {
+  'ambassador-nozue': { name: '野末 美由紀', kana: 'のずえ みゆき', chapter: 'ダイヤモンド', title: 'アンバサダー', company: '合同会社BULA Earth', category: '未来に優しい英語ナビゲーター', photo: 'member-12.png', url: 'https://bula-earth.com/', text: '英語を通じてお客様の「世界への可能性」を広げます。ヒアリングから現状分析、学習プラン設計、シャドーイング等の実践、外国人講師レッスンまで一人ひとりに伴走。経営者のビジネス英語から学生の英検・留学まで、「話せる英語」を身につけ未来の選択肢を広げるコーチングを提供します。', contact: '経営者・士業・学校関係者・大学関係者・人事担当者・留学関連・海外事業を行う企業', order: 0 },
+  'ambassador-sakamoto': { name: '坂本 英典', kana: 'さかもと ひでのり', chapter: 'DREAM BIG', title: 'アンバサダー', company: '株式会社さかもと', category: 'オンリーワントイレ', photo: 'member-13.png', url: 'https://bidocoro.jp/', text: '世界的にも優れた日本のトイレに、日本の伝統色という付加価値をまとわせました。最上級グレードは漆、漆芸を施します。「BIDOCORO（ビドコロ）」がもたらす価値は「驚きと感動」「日本伝統文化の体感」そして「トイレを大切にする心を育む」。', contact: 'インバウンド向けホテル・旅館・飲食店・民泊経営者。また、それらの施設を設計・デザインする建築関連の会社。', order: 1 }
+};
+
 export const roleGroups = [
   { id: 'leadership', label: 'リーダーシップチーム' },
   { id: 'support', label: 'サポートチーム' },

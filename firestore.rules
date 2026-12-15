@@ -111,12 +111,52 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /chapterSupporters/{supporterId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll([
+          'name', 'kana', 'chapter', 'title', 'company', 'category', 'url', 'text',
+          'contact', 'photo', 'order', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'name', 'kana', 'chapter', 'title', 'company', 'category', 'url', 'text',
+          'contact', 'photo', 'order', 'visible', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.kana is string
+        && request.resource.data.chapter is string
+        && request.resource.data.chapter.size() > 0
+        && request.resource.data.chapter.size() <= 100
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 160
+        && request.resource.data.company is string
+        && request.resource.data.company.size() > 0
+        && request.resource.data.company.size() <= 160
+        && request.resource.data.category is string
+        && request.resource.data.url is string
+        && request.resource.data.text is string
+        && request.resource.data.contact is string
+        && request.resource.data.photo is string
+        && request.resource.data.order is int
+        && (!('visible' in request.resource.data) || request.resource.data.visible is bool)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedBy == request.auth.token.email;
+      allow delete: if isAdmin();
+    }
+
     match /siteContentMeta/{metaId} {
-      allow read: if metaId == 'defaultsImported';
+      allow read: if metaId in ['defaultsImported', 'supportersImported'];
       allow create: if isAdmin()
-        && metaId == 'defaultsImported'
-        && request.resource.data.version == 1
-        && request.resource.data.importedBy == request.auth.token.email;
+        && ((metaId == 'defaultsImported'
+          && request.resource.data.version == 1
+          && request.resource.data.importedBy == request.auth.token.email)
+          || (metaId == 'supportersImported'
+          && request.resource.data.version == 1
+          && request.resource.data.importedBy == request.auth.token.email));
       allow update, delete: if false;
     }
   }
