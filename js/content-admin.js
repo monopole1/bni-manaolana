@@ -7,7 +7,6 @@ import {
   getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc, deleteDoc,
   writeBatch, runTransaction, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 import { defaultPeople, defaultRoles, chapterCategories, roleGroups } from './chapter-data.js';
 
 const firebaseConfig = {
@@ -23,7 +22,6 @@ const TOP_ADMIN_EMAIL = 'elrise.corp@gmail.com';
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const storage = getStorage(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 const facebookProvider = new FacebookAuthProvider();
@@ -147,9 +145,10 @@ function renderRoleRecords() {
 
 function editMember(member) {
   memberForm.elements.id.value = member.id;
-  ['name', 'kana', 'company', 'category', 'categoryId', 'url', 'photoUrl', 'text', 'contact', 'order'].forEach((key) => {
+  ['name', 'kana', 'company', 'category', 'categoryId', 'url', 'text', 'contact', 'order'].forEach((key) => {
     memberForm.elements[key].value = member[key] ?? (key === 'order' ? 0 : '');
   });
+  memberForm.elements.photoUrl.value = member.photo || '';
   memberForm.elements.photoFile.value = '';
   memberSave.textContent = '変更を保存';
   memberCancel.hidden = false;
@@ -228,28 +227,72 @@ async function removeRole(role) {
   }
 }
 
-async function uploadMemberPhoto(file, memberId) {
+async function emailMemberPhotoToTopAdmin(file, memberName, memberCompany) {
   if (!file) return '';
+  if (!currentUser) throw new Error('ログイン状態を確認できません。再度ログインしてください。');
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
     throw new Error('写真はJPEG・PNG・WebP形式で、5MB以内にしてください。');
   }
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const objectRef = ref(storage, 'chapter-members/' + memberId + '/' + Date.now() + '-' + safeName);
-  try {
-    await uploadBytes(objectRef, file, { contentType: file.type });
-    return getDownloadURL(objectRef);
-  } catch (error) {
-    if (error.code === 'storage/unauthorized') {
-      throw new Error('写真をアップロードできません。Storageの管理者ルールを確認してください。');
-    }
-    if (error.code === 'storage/quota-exceeded') {
-      throw new Error('Firebase Storageを利用できません。Firebaseプロジェクトの利用プランと課金設定を確認してください。');
-    }
-    if (error.code === 'storage/bucket-not-found' || error.code === 'storage/project-not-found') {
-      throw new Error('Firebase Storageが未初期化です。写真URLまたは画像ファイル名を使用してください。');
-    }
-    throw error;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.(?:jpe?g|png|webp)$/i.test(file.name)) {
+    throw new Error('ファイル名は英数字・ハイフン・アンダースコアで付け、拡張子をjpg、jpeg、png、webpのいずれかにしてください。');
   }
+  const fileData = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('写真ファイルを読み込めませんでした。'));
+    reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+    reader.readAsDataURL(file);
+  });
+  const idToken = await currentUser.getIdToken();
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (value) => value.toString(16).padStart(2, '0')).join('');
+  await new Promise((resolve, reject) => {
+      const frame = document.createElement('iframe');
+      const form = document.createElement('form');
+      const frameName = 'member-photo-email-' + nonce;
+      const timeout = window.setTimeout(() => finish(new Error('写真メールの送信がタイムアウトしました。')), 60000);
+      frame.name = frameName;
+      frame.title = '写真送信結果';
+      frame.style.display = 'none';
+      form.method = 'POST';
+      form.action = 'https://script.google.com/macros/s/AKfycbyVyhKm0G616hhd1b1mvXszEm0KLyIWjOdyafRWwL_TdY2LAUICd4xpuMq9wa1pZB0S/exec';
+      form.target = frameName;
+      form.enctype = 'application/x-www-form-urlencoded';
+      form.style.display = 'none';
+      [['action', 'member_photo'], ['nonce', nonce], ['idToken', idToken], ['filename', file.name], ['mimeType', file.type],
+        ['memberName', memberName], ['memberCompany', memberCompany], ['fileData', fileData]]
+        .forEach(([name, value]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = name;
+          input.value = value;
+          form.appendChild(input);
+        });
+      function finish(error, result) {
+        window.clearTimeout(timeout);
+        window.removeEventListener('message', handleMessage);
+        frame.remove();
+        form.remove();
+        if (error) reject(error);
+        else resolve(result);
+      }
+      function handleMessage(event) {
+        if ((event.origin !== 'https://script.google.com' && !event.origin.endsWith('.googleusercontent.com')) ||
+            !event.data || event.data.type !== 'bni-member-photo-email-response' || event.data.nonce !== nonce) return;
+        if (!event.data.success) {
+          const messages = {
+            admin_authentication_failed: '管理者の確認に失敗しました。再ログインしてからお試しください。',
+            photo_email_failed: 'Top Adminへの写真メールを送信できませんでした。Apps Scriptのメール権限を確認してください。',
+            invalid_photo: '写真を送信できませんでした。ファイル名・形式・サイズを確認してください。'
+          };
+          finish(new Error(messages[event.data.errorCode] || '写真メールを送信できませんでした。'));
+          return;
+        }
+        finish(null, true);
+      }
+      window.addEventListener('message', handleMessage);
+      document.body.append(frame, form);
+      form.submit();
+  });
+  return file.name;
 }
 
 memberForm.addEventListener('submit', async (event) => {
@@ -275,7 +318,10 @@ memberForm.addEventListener('submit', async (event) => {
     if (!name || !company || !chapterCategories.some((entry) => entry.id === categoryId)) {
       throw new Error('氏名、会社名、掲載カテゴリーを入力してください。');
     }
-    const uploadedPhoto = await uploadMemberPhoto(file, id);
+    if (file) {
+      setStatus(memberStatus, '写真をTop Adminへ送信しています…');
+    }
+    const uploadedPhoto = await emailMemberPhotoToTopAdmin(file, name, company);
     const record = {
       name,
       kana: String(formData.get('kana') || '').trim(),
@@ -296,10 +342,12 @@ memberForm.addEventListener('submit', async (event) => {
     createAudit(batch, existing ? 'chapter-member-update' : 'chapter-member-create', existing, { id, ...record });
     await batch.commit();
     resetMemberForm();
-    setStatus(memberStatus, 'メンバー情報を保存しました。サイトに反映されています。');
+    setStatus(memberStatus, uploadedPhoto
+      ? '写真をTop Adminへメール送信し、メンバー情報に「' + uploadedPhoto + '」を登録しました。GitHubのimages/へ同じファイル名でアップロードすると写真が表示されます。'
+      : 'メンバー情報を保存しました。サイトに反映されています。');
   } catch (error) {
     console.error('Failed to save chapter member:', error);
-    setStatus(memberStatus, error.message || 'メンバー情報を保存できませんでした。FirestoreとStorageのルールを確認してください。');
+    setStatus(memberStatus, error.message || 'メンバー情報を保存できませんでした。Firestoreのルールを確認してください。');
   } finally {
     memberSave.disabled = false;
   }

@@ -61,8 +61,8 @@
           <label>表示順<input name="order" type="number" min="0" step="1" value="0"></label>
           <label class="content-field--wide">紹介文<textarea name="text" rows="4" maxlength="2000"></textarea></label>
           <label class="content-field--wide">コンタクトリスト<textarea name="contact" rows="2" maxlength="1000"></textarea></label>
-          <label class="content-field--wide">写真URLまたは画像ファイル名<input name="photoUrl" maxlength="1000" placeholder="member-01.png または https://..."><small>既存のimages内のファイル名か画像URLを入力できます。アップロードはStorage初期設定後に利用できます。</small></label>
-          <label class="content-field--wide">プロフィール写真をアップロード<input name="photoFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG・PNG・WebP、5MBまで。ファイルを選ぶと写真URLより優先されます。</small></label>
+          <label class="content-field--wide">写真URLまたは画像ファイル名<input name="photoUrl" maxlength="1000" placeholder="member-01.png または https://..."><small>既存のimages/内のファイル名か画像URLを入力できます。画像ファイルを選ぶと、ファイル名を写真として登録します。</small></label>
+          <label class="content-field--wide">プロフィール写真を選択<input name="photoFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG・PNG・WebP、5MBまで。保存時にTop Admin（elrise.corp@gmail.com）へ元のファイル名で添付メールを送信します。Top AdminがGitHubのimages/へ同じファイル名で追加するとサイトに表示されます。</small></label>
           <div class="content-form-actions content-field--wide">
             <button type="submit" class="content-primary-button" id="member-save">メンバーを追加</button>
             <button type="button" class="content-secondary-button" id="member-cancel" hidden>編集をキャンセル</button>
@@ -91,6 +91,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/content-admin.js?v=20261215a"></script>
+  <script type="module" src="js/content-admin.js?v=20261215b"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 const PROJECT_ID = 'manaolana-e271b';
 const TOP_ADMIN_EMAIL = 'elrise.corp@gmail.com';
+const FIREBASE_WEB_API_KEY = 'AIzaSyDqVXBRQ0DCcoMN-GX-TvDvGOfODmhYH6Q';
 const ALLOWED_HOSTNAMES = ['monopole1.github.io'];
 const EXPERIENCE_CHOICES = new Set([
   'はじめて',
@@ -9,6 +10,7 @@ const EXPERIENCE_CHOICES = new Set([
 
 function doPost(e) {
   const parameters = e && e.parameter ? e.parameter : {};
+  if (parameters.action === 'member_photo') return handleMemberPhotoRequest_(parameters);
   const nonce = typeof parameters.nonce === 'string' && /^[a-zA-Z0-9-]{16,80}$/.test(parameters.nonce)
     ? parameters.nonce
     : '';
@@ -74,6 +76,81 @@ function doPost(e) {
     console.error('Visitor application processing failed (' + errorCode + ', ' + stage + '): ' + String(error && error.message || error));
     return responsePage_(nonce, false, errorCode, stage);
   }
+}
+
+function handleMemberPhotoRequest_(parameters) {
+  const nonce = typeof parameters.nonce === 'string' && /^[a-zA-Z0-9-]{16,80}$/.test(parameters.nonce)
+    ? parameters.nonce
+    : '';
+  let stage = 'request_validation';
+  try {
+    if (!nonce) throw new Error('Invalid request token');
+    const filename = requireText_(parameters.filename, 120, true);
+    const mimeType = requireText_(parameters.mimeType, 40, true);
+    const memberName = requireText_(parameters.memberName, 100, true);
+    const memberCompany = requireText_(parameters.memberCompany, 160, true);
+    const fileData = requireText_(parameters.fileData, 7 * 1024 * 1024, true);
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.(?:jpe?g|png|webp)$/i.test(filename)) {
+      throw new Error('Invalid photo filename');
+    }
+    const allowedTypes = { 'image/jpeg': /\.jpe?g$/i, 'image/png': /\.png$/i, 'image/webp': /\.webp$/i };
+    if (!allowedTypes[mimeType] || !allowedTypes[mimeType].test(filename)) {
+      throw new Error('Invalid photo type');
+    }
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(fileData)) throw new Error('Invalid photo data');
+
+    stage = 'admin_authentication';
+    const adminEmail = verifyFirebaseAdmin_(requireText_(parameters.idToken, 5000, true));
+    stage = 'photo_validation';
+    const bytes = Utilities.base64Decode(fileData);
+    if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error('Photo must be 5 MB or smaller');
+    const attachment = Utilities.newBlob(bytes, mimeType, filename);
+
+    stage = 'email_delivery';
+    const body = [
+      '管理者からプロフィール写真が送信されました。',
+      '',
+      `メンバー：${memberName}`,
+      `会社名：${memberCompany}`,
+      `ファイル名：${filename}`,
+      `送信者：${adminEmail}`,
+      '',
+      '添付ファイルをGitHubリポジトリの images/ フォルダへ、上記と同じファイル名でアップロードしてください。',
+      'メンバー管理画面には、このファイル名がプロフィール写真として登録されます。'
+    ].join('\n');
+    GmailApp.sendEmail(TOP_ADMIN_EMAIL, `【BNI Mana’olana】プロフィール写真追加依頼：${memberName}`, body, {
+      name: 'BNI Mana’olana メンバー管理',
+      attachments: [attachment]
+    });
+    return memberPhotoResponsePage_(nonce, true, '', stage);
+  } catch (error) {
+    const errorCode = stage === 'admin_authentication' ? 'admin_authentication_failed'
+      : stage === 'email_delivery' ? 'photo_email_failed'
+      : 'invalid_photo';
+    console.error('Member photo email failed (' + errorCode + ', ' + stage + '): ' + String(error && error.message || error));
+    return memberPhotoResponsePage_(nonce, false, errorCode, stage);
+  }
+}
+
+function verifyFirebaseAdmin_(idToken) {
+  const response = UrlFetchApp.fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FIREBASE_WEB_API_KEY,
+    {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({ idToken: idToken }),
+      muteHttpExceptions: true
+    }
+  );
+  if (response.getResponseCode() !== 200) throw new Error('Firebase user token could not be verified');
+  const result = JSON.parse(response.getContentText());
+  const user = result.users && result.users[0];
+  const email = String(user && user.email || '').trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Firebase user email is missing');
+  if (email !== TOP_ADMIN_EMAIL.toLowerCase() && getAdminRecipients_().indexOf(email) === -1) {
+    throw new Error('The signed-in user is not a chapter admin');
+  }
+  return email;
 }
 
 function classifyVisitorError_(error, stage) {
@@ -289,6 +366,21 @@ function base64UrlEncodeBytes_(value) {
 function responsePage_(nonce, success, errorCode, stage) {
   const message = JSON.stringify({
     type: 'bni-visitor-application-response',
+    nonce: nonce,
+    success: success,
+    errorCode: errorCode || '',
+    stage: stage || ''
+  });
+  const html = '<!doctype html><html><head><meta charset="utf-8"></head><body>' +
+    '<script>window.top.postMessage(' + message + ', "*");</script>' +
+    '</body></html>';
+  return HtmlService.createHtmlOutput(html)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function memberPhotoResponsePage_(nonce, success, errorCode, stage) {
+  const message = JSON.stringify({
+    type: 'bni-member-photo-email-response',
     nonce: nonce,
     success: success,
     errorCode: errorCode || '',
