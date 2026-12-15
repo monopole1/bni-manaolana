@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>メンバー・役職管理｜BNI Mana'olana</title>
+  <link rel="icon" href="images/emblem.webp">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/calendar.css?v=20261215a">
+  <link rel="stylesheet" href="css/content-admin.css?v=20261215a">
+</head>
+<body class="content-admin-page">
+  <header class="calendar-header">
+    <a class="brand" href="index.html" aria-label="BNI Mana'olana トップへ">
+      <img src="images/emblem.webp" alt="" width="56" height="49">
+      <span class="brand__text"><span class="brand__bni">BNI</span><span class="brand__name">Mana’olana Chapter</span></span>
+    </a>
+    <a class="calendar-home-link" href="index.html">サイトへ戻る</a>
+  </header>
+
+  <main class="content-admin-main">
+    <header class="content-admin-title">
+      <p class="eyebrow">CHAPTER CONTENT</p>
+      <h1>メンバー・役職管理</h1>
+      <p>登録済みの管理者アカウントでログインしてください。変更はサイトにすぐ反映されます。</p>
+    </header>
+
+    <section class="content-admin-card" aria-labelledby="content-login-title">
+      <h2 id="content-login-title">管理者ログイン</h2>
+      <div class="content-login-actions" id="content-login-actions">
+        <button type="button" class="content-login-button" id="content-google-login">Googleでログイン</button>
+        <button type="button" class="content-login-button content-login-button--facebook" id="content-facebook-login">Facebookでログイン</button>
+      </div>
+      <div class="content-authenticated" id="content-authenticated" hidden>
+        <span id="content-user-email"></span>
+        <button type="button" class="content-login-button" id="content-logout">ログアウト</button>
+      </div>
+      <p class="content-admin-status" id="content-admin-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="content-admin-card" id="content-admin-tools" hidden>
+      <div class="content-import" id="content-import" hidden>
+        <div>
+          <h2>既存データの初期登録</h2>
+          <p>現在サイトに掲載されているメンバーと役職をFirestoreに一度だけ登録します。</p>
+        </div>
+        <button type="button" class="content-primary-button" id="content-import-defaults">既存データを登録</button>
+      </div>
+
+      <section class="content-editor-section" aria-labelledby="member-editor-title">
+        <h2 id="member-editor-title">メンバーの追加・変更</h2>
+        <form id="member-editor-form" class="content-editor-form">
+          <input type="hidden" name="id">
+          <label>氏名<input name="name" required maxlength="100"></label>
+          <label>ふりがな<input name="kana" maxlength="100"></label>
+          <label>会社名・屋号<input name="company" required maxlength="160"></label>
+          <label>専門分野<input name="category" required maxlength="120"></label>
+          <label>掲載カテゴリー<select name="categoryId" id="member-category" required></select></label>
+          <label>ホームページURL<input name="url" type="url" maxlength="500" placeholder="https://example.co.jp"></label>
+          <label>表示順<input name="order" type="number" min="0" step="1" value="0"></label>
+          <label class="content-field--wide">紹介文<textarea name="text" rows="4" maxlength="2000"></textarea></label>
+          <label class="content-field--wide">コンタクトリスト<textarea name="contact" rows="2" maxlength="1000"></textarea></label>
+          <label class="content-field--wide">写真URLまたは画像ファイル名<input name="photoUrl" maxlength="1000" placeholder="member-01.png または https://..."><small>既存のimages内のファイル名か画像URLを入力できます。アップロードはStorage初期設定後に利用できます。</small></label>
+          <label class="content-field--wide">プロフィール写真をアップロード<input name="photoFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG・PNG・WebP、5MBまで。ファイルを選ぶと写真URLより優先されます。</small></label>
+          <div class="content-form-actions content-field--wide">
+            <button type="submit" class="content-primary-button" id="member-save">メンバーを追加</button>
+            <button type="button" class="content-secondary-button" id="member-cancel" hidden>編集をキャンセル</button>
+          </div>
+        </form>
+        <p class="content-editor-status" id="member-status" role="status"></p>
+        <ul class="content-record-list" id="member-record-list"></ul>
+      </section>
+
+      <section class="content-editor-section" aria-labelledby="role-editor-title">
+        <h2 id="role-editor-title">役職の追加・変更</h2>
+        <form id="role-editor-form" class="content-editor-form content-editor-form--role">
+          <input type="hidden" name="id">
+          <label>チーム<select name="group" id="role-group" required></select></label>
+          <label>役職名<input name="title" required maxlength="160"></label>
+          <label>メンバー<select name="memberId" id="role-member" required></select></label>
+          <label>表示順<input name="order" type="number" min="0" step="1" value="0"></label>
+          <div class="content-form-actions content-field--wide">
+            <button type="submit" class="content-primary-button" id="role-save">役職を追加</button>
+            <button type="button" class="content-secondary-button" id="role-cancel" hidden>編集をキャンセル</button>
+          </div>
+        </form>
+        <p class="content-editor-status" id="role-status" role="status"></p>
+        <ul class="content-record-list" id="role-record-list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="js/content-admin.js?v=20261215a"></script>
+</body>
+</html>

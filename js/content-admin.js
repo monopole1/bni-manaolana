@@ -1,0 +1,482 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {
+  getAuth, GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, signInWithRedirect,
+  getRedirectResult, signOut, onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {
+  getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc, deleteDoc,
+  writeBatch, runTransaction, serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
+import { defaultPeople, defaultRoles, chapterCategories, roleGroups } from './chapter-data.js';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyDqVXBRQ0DCcoMN-GX-TvDvGOfODmhYH6Q',
+  authDomain: 'manaolana-e271b.firebaseapp.com',
+  projectId: 'manaolana-e271b',
+  storageBucket: 'manaolana-e271b.firebasestorage.app',
+  messagingSenderId: '608069404042',
+  appId: '1:608069404042:web:3aa47231db701716233473',
+  measurementId: 'G-QNJXJ8PG9K'
+};
+const TOP_ADMIN_EMAIL = 'elrise.corp@gmail.com';
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+const facebookProvider = new FacebookAuthProvider();
+
+const loginActions = document.getElementById('content-login-actions');
+const authenticated = document.getElementById('content-authenticated');
+const userEmail = document.getElementById('content-user-email');
+const status = document.getElementById('content-admin-status');
+const toolsPanel = document.getElementById('content-admin-tools');
+const importSection = document.getElementById('content-import');
+const importButton = document.getElementById('content-import-defaults');
+const memberForm = document.getElementById('member-editor-form');
+const roleForm = document.getElementById('role-editor-form');
+const memberList = document.getElementById('member-record-list');
+const roleList = document.getElementById('role-record-list');
+const memberStatus = document.getElementById('member-status');
+const roleStatus = document.getElementById('role-status');
+const memberSave = document.getElementById('member-save');
+const roleSave = document.getElementById('role-save');
+const memberCancel = document.getElementById('member-cancel');
+const roleCancel = document.getElementById('role-cancel');
+const categorySelect = document.getElementById('member-category');
+const groupSelect = document.getElementById('role-group');
+const roleMemberSelect = document.getElementById('role-member');
+const memberRecords = new Map();
+const roleRecords = new Map();
+const unsubscribe = [];
+let currentUser = null;
+let isAdmin = false;
+
+chapterCategories.forEach((category) => categorySelect.add(new Option(category.label, category.id)));
+roleGroups.forEach((group) => groupSelect.add(new Option(group.label, group.id)));
+
+function setStatus(element, message) {
+  element.textContent = message;
+}
+
+function emailKey(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function clearSubscriptions() {
+  unsubscribe.splice(0).forEach((stop) => stop());
+  memberRecords.clear();
+  roleRecords.clear();
+}
+
+function snapshotData(snapshot, map) {
+  map.clear();
+  snapshot.docs.forEach((entry) => map.set(entry.id, { id: entry.id, ...entry.data() }));
+}
+
+function appendAction(item, label, action, isDelete) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  if (isDelete) button.setAttribute('aria-label', label);
+  return button;
+}
+
+function renderMemberRecords() {
+  memberList.replaceChildren();
+  const records = Array.from(memberRecords.values()).sort((a, b) =>
+    chapterCategories.findIndex((entry) => entry.id === a.categoryId) - chapterCategories.findIndex((entry) => entry.id === b.categoryId) ||
+    Number(a.order || 0) - Number(b.order || 0) || String(a.name).localeCompare(String(b.name), 'ja')
+  );
+  roleMemberSelect.replaceChildren(new Option('メンバーを選択', ''));
+  records.forEach((member) => roleMemberSelect.add(new Option(member.name, member.id)));
+  records.forEach((member) => {
+    const item = document.createElement('li');
+    const details = document.createElement('div');
+    const name = document.createElement('span');
+    name.className = 'content-record-name';
+    name.textContent = member.name;
+    const category = chapterCategories.find((entry) => entry.id === member.categoryId);
+    const meta = document.createElement('span');
+    meta.className = 'content-record-meta';
+    meta.textContent = (category ? category.label + ' · ' : '') + (member.company || '');
+    details.append(name, meta);
+    const actions = document.createElement('div');
+    actions.className = 'content-record-actions';
+    actions.append(
+      appendAction(item, '編集', () => editMember(member)),
+      appendAction(item, '削除', () => removeMember(member), true)
+    );
+    item.append(details, actions);
+    memberList.appendChild(item);
+  });
+  renderRoleRecords();
+}
+
+function renderRoleRecords() {
+  roleList.replaceChildren();
+  const records = Array.from(roleRecords.values()).sort((a, b) =>
+    roleGroups.findIndex((entry) => entry.id === a.group) - roleGroups.findIndex((entry) => entry.id === b.group) ||
+    Number(a.order || 0) - Number(b.order || 0)
+  );
+  records.forEach((role) => {
+    const item = document.createElement('li');
+    const details = document.createElement('div');
+    const name = document.createElement('span');
+    name.className = 'content-record-name';
+    name.textContent = role.title;
+    const group = roleGroups.find((entry) => entry.id === role.group);
+    const member = memberRecords.get(role.memberId);
+    const meta = document.createElement('span');
+    meta.className = 'content-record-meta';
+    meta.textContent = (group ? group.label + ' · ' : '') + (member ? member.name : '未登録メンバー');
+    details.append(name, meta);
+    const actions = document.createElement('div');
+    actions.className = 'content-record-actions';
+    actions.append(
+      appendAction(item, '編集', () => editRole(role)),
+      appendAction(item, '削除', () => removeRole(role), true)
+    );
+    item.append(details, actions);
+    roleList.appendChild(item);
+  });
+}
+
+function editMember(member) {
+  memberForm.elements.id.value = member.id;
+  ['name', 'kana', 'company', 'category', 'categoryId', 'url', 'photoUrl', 'text', 'contact', 'order'].forEach((key) => {
+    memberForm.elements[key].value = member[key] ?? (key === 'order' ? 0 : '');
+  });
+  memberForm.elements.photoFile.value = '';
+  memberSave.textContent = '変更を保存';
+  memberCancel.hidden = false;
+  memberForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function editRole(role) {
+  roleForm.elements.id.value = role.id;
+  ['group', 'title', 'memberId', 'order'].forEach((key) => {
+    roleForm.elements[key].value = role[key] ?? (key === 'order' ? 0 : '');
+  });
+  roleSave.textContent = '変更を保存';
+  roleCancel.hidden = false;
+  roleForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetMemberForm() {
+  memberForm.reset();
+  memberForm.elements.id.value = '';
+  memberSave.textContent = 'メンバーを追加';
+  memberCancel.hidden = true;
+}
+
+function resetRoleForm() {
+  roleForm.reset();
+  roleForm.elements.id.value = '';
+  roleSave.textContent = '役職を追加';
+  roleCancel.hidden = true;
+}
+
+function createAudit(batch, action, before, after) {
+  const auditSnapshot = (value) => {
+    if (!value) return null;
+    const { createdAt, updatedAt, ...data } = value;
+    return data;
+  };
+  const auditRef = doc(collection(db, 'calendarAudit'));
+  batch.set(auditRef, {
+    action,
+    before: auditSnapshot(before),
+    after: auditSnapshot(after),
+    actorUid: currentUser.uid,
+    actorEmail: currentUser.email || '',
+    actorName: currentUser.displayName || '',
+    createdAt: serverTimestamp()
+  });
+}
+
+async function removeMember(member) {
+  if (!window.confirm('メンバー「' + member.name + '」と、この方に設定された役職を削除しますか？')) return;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'chapterMembers', member.id));
+    const linkedRoles = Array.from(roleRecords.values()).filter((role) => role.memberId === member.id);
+    linkedRoles.forEach((role) => batch.delete(doc(db, 'chapterOfficers', role.id)));
+    createAudit(batch, 'chapter-member-delete', member, null);
+    await batch.commit();
+    setStatus(memberStatus, 'メンバーと関連する役職を削除しました。');
+  } catch (error) {
+    console.error('Failed to delete chapter member:', error);
+    setStatus(memberStatus, 'メンバーを削除できませんでした。Firestoreのルールを確認してください。');
+  }
+}
+
+async function removeRole(role) {
+  if (!window.confirm('役職「' + role.title + '」を削除しますか？')) return;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'chapterOfficers', role.id));
+    createAudit(batch, 'chapter-role-delete', role, null);
+    await batch.commit();
+    setStatus(roleStatus, '役職を削除しました。');
+  } catch (error) {
+    console.error('Failed to delete chapter role:', error);
+    setStatus(roleStatus, '役職を削除できませんでした。Firestoreのルールを確認してください。');
+  }
+}
+
+async function uploadMemberPhoto(file, memberId) {
+  if (!file) return '';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    throw new Error('写真はJPEG・PNG・WebP形式で、5MB以内にしてください。');
+  }
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const objectRef = ref(storage, 'chapter-members/' + memberId + '/' + Date.now() + '-' + safeName);
+  try {
+    await uploadBytes(objectRef, file, { contentType: file.type });
+    return getDownloadURL(objectRef);
+  } catch (error) {
+    if (error.code === 'storage/unauthorized') {
+      throw new Error('写真をアップロードできません。Storageの管理者ルールを確認してください。');
+    }
+    if (error.code === 'storage/quota-exceeded') {
+      throw new Error('Firebase Storageを利用できません。Firebaseプロジェクトの利用プランと課金設定を確認してください。');
+    }
+    if (error.code === 'storage/bucket-not-found' || error.code === 'storage/project-not-found') {
+      throw new Error('Firebase Storageが未初期化です。写真URLまたは画像ファイル名を使用してください。');
+    }
+    throw error;
+  }
+}
+
+memberForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!isAdmin || !currentUser) return;
+  setStatus(memberStatus, '保存しています…');
+  memberSave.disabled = true;
+  try {
+    const formData = new FormData(memberForm);
+    const existingId = String(formData.get('id') || '');
+    const id = existingId || doc(collection(db, 'chapterMembers')).id;
+    const existing = memberRecords.get(id);
+    const file = memberForm.elements.photoFile.files[0];
+    const url = String(formData.get('url') || '').trim();
+    const photoInput = String(formData.get('photoUrl') || '').trim();
+    if (url && !/^https?:\/\//i.test(url)) throw new Error('ホームページURLは http:// または https:// で入力してください。');
+    if (photoInput && !/^https?:\/\//i.test(photoInput) && !/^(?:images\/)?[a-z0-9._-]+\.(?:png|jpe?g|webp)$/i.test(photoInput)) {
+      throw new Error('写真は http(s) のURL、または画像ファイル名で入力してください。');
+    }
+    const name = String(formData.get('name') || '').trim();
+    const company = String(formData.get('company') || '').trim();
+    const categoryId = String(formData.get('categoryId') || '');
+    if (!name || !company || !chapterCategories.some((entry) => entry.id === categoryId)) {
+      throw new Error('氏名、会社名、掲載カテゴリーを入力してください。');
+    }
+    const uploadedPhoto = await uploadMemberPhoto(file, id);
+    const record = {
+      name,
+      kana: String(formData.get('kana') || '').trim(),
+      company,
+      category: String(formData.get('category') || '').trim(),
+      categoryId,
+      url,
+      text: String(formData.get('text') || '').trim(),
+      contact: String(formData.get('contact') || '').trim(),
+      photo: uploadedPhoto || photoInput || (existing && existing.photo) || '',
+      order: Number(formData.get('order') || 0),
+      createdAt: existing && existing.createdAt ? existing.createdAt : serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      updatedBy: currentUser.email || ''
+    };
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'chapterMembers', id), record);
+    createAudit(batch, existing ? 'chapter-member-update' : 'chapter-member-create', existing, { id, ...record });
+    await batch.commit();
+    resetMemberForm();
+    setStatus(memberStatus, 'メンバー情報を保存しました。サイトに反映されています。');
+  } catch (error) {
+    console.error('Failed to save chapter member:', error);
+    setStatus(memberStatus, error.message || 'メンバー情報を保存できませんでした。FirestoreとStorageのルールを確認してください。');
+  } finally {
+    memberSave.disabled = false;
+  }
+});
+
+roleForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!isAdmin || !currentUser) return;
+  setStatus(roleStatus, '保存しています…');
+  roleSave.disabled = true;
+  try {
+    const formData = new FormData(roleForm);
+    const existingId = String(formData.get('id') || '');
+    const id = existingId || doc(collection(db, 'chapterOfficers')).id;
+    const existing = roleRecords.get(id);
+    const record = {
+      group: String(formData.get('group') || ''),
+      title: String(formData.get('title') || '').trim(),
+      memberId: String(formData.get('memberId') || ''),
+      order: Number(formData.get('order') || 0),
+      createdAt: existing && existing.createdAt ? existing.createdAt : serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      updatedBy: currentUser.email || ''
+    };
+    if (!roleGroups.some((entry) => entry.id === record.group) || !memberRecords.has(record.memberId) || !record.title) {
+      throw new Error('チーム、役職名、メンバーを選択してください。');
+    }
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'chapterOfficers', id), record);
+    createAudit(batch, existing ? 'chapter-role-update' : 'chapter-role-create', existing, { id, ...record });
+    await batch.commit();
+    resetRoleForm();
+    setStatus(roleStatus, '役職情報を保存しました。サイトに反映されています。');
+  } catch (error) {
+    console.error('Failed to save chapter role:', error);
+    setStatus(roleStatus, error.message || '役職情報を保存できませんでした。Firestoreのルールを確認してください。');
+  } finally {
+    roleSave.disabled = false;
+  }
+});
+
+memberCancel.addEventListener('click', resetMemberForm);
+roleCancel.addEventListener('click', resetRoleForm);
+
+async function importDefaults() {
+  if (!isAdmin) return;
+  importButton.disabled = true;
+  setStatus(status, '現在のメンバーと役職を初期登録しています…');
+  try {
+    const [membersSnapshot, rolesSnapshot] = await Promise.all([
+      getDocs(collection(db, 'chapterMembers')),
+      getDocs(collection(db, 'chapterOfficers'))
+    ]);
+    if (!membersSnapshot.empty || !rolesSnapshot.empty) {
+      setStatus(status, 'Firestoreに既存データがあるため、初期登録を中止しました。現在のデータを確認してください。');
+      return;
+    }
+    const seeded = await runTransaction(db, async (transaction) => {
+      const markerRef = doc(db, 'siteContentMeta', 'defaultsImported');
+      const marker = await transaction.get(markerRef);
+      if (marker.exists()) return false;
+      const initialOrders = {
+        'cat-food': ['ayabe'],
+        'cat-realestate': ['suga', 'ohashiTakao', 'watanabe', 'shiraishi', 'inaba'],
+        'cat-finance': ['watanabeShota', 'ueda'],
+        'cat-health': ['ijima'],
+        'cat-business': ['ohashiTomoko', 'hashimoto', 'kawata']
+      };
+      Object.entries(defaultPeople).forEach(([id, person]) => {
+        const order = initialOrders[person.categoryId].indexOf(id);
+        transaction.set(doc(db, 'chapterMembers', id), {
+          ...person,
+          order: order < 0 ? 0 : order,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          updatedBy: currentUser.email || ''
+        });
+      });
+      defaultRoles.forEach((role) => transaction.set(doc(db, 'chapterOfficers', role.id), {
+        group: role.group,
+        title: role.title,
+        memberId: role.memberId,
+        order: role.order,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        updatedBy: currentUser.email || ''
+      }));
+      transaction.set(markerRef, { importedAt: serverTimestamp(), importedBy: currentUser.email || '', version: 1 });
+      return true;
+    });
+    setStatus(status, seeded ? '初期データを登録しました。' : '初期データは登録済みです。');
+  } catch (error) {
+    console.error('Failed to import chapter defaults:', error);
+    setStatus(status, '初期登録に失敗しました。Firestoreのルールを確認してください。');
+  } finally {
+    importButton.disabled = false;
+  }
+}
+importButton.addEventListener('click', importDefaults);
+
+function startContentListeners() {
+  clearSubscriptions();
+  unsubscribe.push(onSnapshot(collection(db, 'chapterMembers'), (snapshot) => {
+    snapshotData(snapshot, memberRecords);
+    renderMemberRecords();
+  }, (error) => {
+    console.error('Failed to read chapter members for admin:', error);
+    setStatus(status, 'メンバー情報を読み込めませんでした。Firestoreのルールを確認してください。');
+  }));
+  unsubscribe.push(onSnapshot(collection(db, 'chapterOfficers'), (snapshot) => {
+    snapshotData(snapshot, roleRecords);
+    renderRoleRecords();
+  }, (error) => {
+    console.error('Failed to read chapter roles for admin:', error);
+    setStatus(status, '役職情報を読み込めませんでした。Firestoreのルールを確認してください。');
+  }));
+  unsubscribe.push(onSnapshot(doc(db, 'siteContentMeta', 'defaultsImported'), (snapshot) => {
+    importSection.hidden = snapshot.exists();
+  }, (error) => console.error('Failed to read content import status:', error)));
+}
+
+async function loginWith(provider, providerName) {
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    if (error.code === 'auth/popup-blocked') {
+      status.textContent = 'ポップアップがブロックされています。ブラウザ設定を確認してください。';
+      try { await signInWithRedirect(auth, provider); } catch (redirectError) {
+        status.textContent = providerName + 'ログインに失敗しました。（' + (redirectError.code || '不明なエラー') + '）';
+      }
+    } else if (error.code === 'auth/unauthorized-domain') {
+      status.textContent = 'Firebaseの承認済みドメインに「' + location.hostname + '」を追加してください。';
+    } else {
+      console.error('Content admin login failed:', error);
+      status.textContent = providerName + 'ログインに失敗しました。（' + (error.code || '不明なエラー') + '）';
+    }
+  }
+}
+
+document.getElementById('content-google-login').addEventListener('click', () => loginWith(googleProvider, 'Google'));
+document.getElementById('content-facebook-login').addEventListener('click', () => loginWith(facebookProvider, 'Facebook'));
+document.getElementById('content-logout').addEventListener('click', () => signOut(auth));
+getRedirectResult(auth).catch((error) => {
+  console.error('Content admin redirect login failed:', error);
+  status.textContent = 'ログインを完了できませんでした。（' + (error.code || '不明なエラー') + '）';
+});
+
+onAuthStateChanged(auth, async (user) => {
+  clearSubscriptions();
+  currentUser = user;
+  isAdmin = false;
+  toolsPanel.hidden = true;
+  importSection.hidden = true;
+  memberList.replaceChildren();
+  roleList.replaceChildren();
+  loginActions.hidden = Boolean(user);
+  authenticated.hidden = !user;
+  if (!user) {
+    userEmail.textContent = '';
+    status.textContent = '';
+    return;
+  }
+  userEmail.textContent = user.email || '';
+  try {
+    isAdmin = emailKey(user.email) === TOP_ADMIN_EMAIL ||
+      Boolean(user.email && (await getDoc(doc(db, 'calendarAdmins', emailKey(user.email)))).exists());
+    if (auth.currentUser?.uid !== user.uid) return;
+  } catch (error) {
+    console.error('Failed to check content admin permission:', error);
+    status.textContent = '管理者権限を確認できませんでした。カレンダーのFirestore設定を確認してください。';
+    return;
+  }
+  if (!isAdmin) {
+    status.textContent = '閲覧権限のみです。カレンダーに登録された管理者アカウントでログインしてください。';
+    return;
+  }
+  status.textContent = '管理者としてログインしています。';
+  toolsPanel.hidden = false;
+  startContentListeners();
+});
