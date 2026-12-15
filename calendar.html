@@ -11,7 +11,7 @@
   <title>チャプターカレンダー｜BNI Mana'olana</title>
   <link rel="icon" href="images/emblem.webp">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/calendar.css?v=20261205e">
+  <link rel="stylesheet" href="css/calendar.css?v=20261215a">
 </head>
 <body class="calendar-page">
   <header class="calendar-header">
@@ -62,14 +62,21 @@
       </div>
 
       <section class="admin-panel" id="admin-panel" aria-labelledby="admin-panel-title" hidden>
-        <h3 id="admin-panel-title">管理者リスト</h3>
+        <div class="admin-panel__heading">
+          <h3 id="admin-panel-title">管理者リスト</h3>
+          <button type="button" class="admin-list-toggle" id="admin-list-toggle" aria-label="管理者一覧と削除ボタンを表示" aria-controls="admin-list" aria-expanded="false" title="管理者一覧と削除ボタンを表示">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+            </svg>
+          </button>
+        </div>
         <form class="admin-add-form" id="admin-add-form">
           <label class="visually-hidden" for="admin-email-input">追加する管理者のメールアドレス</label>
           <input id="admin-email-input" type="email" placeholder="管理者のメールアドレス" autocomplete="email" required>
           <button type="submit">管理者を追加</button>
         </form>
         <p class="admin-status" id="admin-status" role="status"></p>
-        <ul class="admin-list" id="admin-list"></ul>
+        <ul class="admin-list" id="admin-list" hidden></ul>
       </section>
 
       <form class="event-form" id="event-form" hidden>
@@ -167,6 +174,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/calendar.js?v=20261205d"></script>
+  <script type="module" src="js/calendar.js?v=20261215a"></script>
 </body>
 </html>

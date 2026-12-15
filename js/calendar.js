@@ -61,6 +61,7 @@ const adminPanel = document.getElementById('admin-panel');
 const adminAddForm = document.getElementById('admin-add-form');
 const adminEmailInput = document.getElementById('admin-email-input');
 const adminList = document.getElementById('admin-list');
+const adminListToggle = document.getElementById('admin-list-toggle');
 const adminStatus = document.getElementById('admin-status');
 const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 
@@ -492,6 +493,15 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 cancelButton.addEventListener('click', clearEventForm);
+
+adminListToggle.addEventListener('click', () => {
+  const isExpanded = adminListToggle.getAttribute('aria-expanded') === 'true';
+  adminList.hidden = isExpanded;
+  adminListToggle.setAttribute('aria-expanded', String(!isExpanded));
+  const label = isExpanded ? '管理者一覧と削除ボタンを表示' : '管理者一覧と削除ボタンを非表示';
+  adminListToggle.setAttribute('aria-label', label);
+  adminListToggle.title = label;
+});
 
 async function saveAudit(action, before, after) {
   await addDoc(collection(db, 'calendarAudit'), {
