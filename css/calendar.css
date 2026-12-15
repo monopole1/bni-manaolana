@@ -90,7 +90,7 @@
 .event-form__actions button { flex: 1; }
 .admin-panel { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .admin-panel[hidden] { display: none; }
-.admin-list[hidden] { display: none; }
+.admin-panel__content[hidden] { display: none; }
 .admin-panel__heading { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .admin-panel h3 { margin: 0; color: var(--navy-deep); font-size: 16px; }
 .admin-list-toggle { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--accent); cursor: pointer; }
