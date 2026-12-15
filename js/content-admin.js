@@ -216,9 +216,10 @@ async function toggleMemberVisibility(member) {
     (isActive ? 'データは保持され、サイト上では非表示になります。' : 'サイト上に再表示されます。'))) return;
   try {
     const batch = writeBatch(db);
-    const updated = { ...member, visible: !isActive, updatedAt: serverTimestamp(), updatedBy: currentUser.email || '' };
+    const { id, ...memberData } = member;
+    const updated = { ...memberData, visible: !isActive, updatedAt: serverTimestamp(), updatedBy: currentUser.email || '' };
     batch.set(doc(db, 'chapterMembers', member.id), updated);
-    createAudit(batch, isActive ? 'chapter-member-deactivate' : 'chapter-member-reactivate', member, updated);
+    createAudit(batch, isActive ? 'chapter-member-deactivate' : 'chapter-member-reactivate', member, { ...updated, id });
     await batch.commit();
     setStatus(memberStatus, isActive ? 'メンバーを休止・退会扱いにし、サイト上で非表示にしました。' : 'メンバーを再開し、サイトに表示しました。');
   } catch (error) {
@@ -234,9 +235,10 @@ async function toggleRoleVisibility(role) {
     (isActive ? 'データは保持され、サイト上では非表示になります。' : 'サイト上に再表示されます。'))) return;
   try {
     const batch = writeBatch(db);
-    const updated = { ...role, visible: !isActive, updatedAt: serverTimestamp(), updatedBy: currentUser.email || '' };
+    const { id, ...roleData } = role;
+    const updated = { ...roleData, visible: !isActive, updatedAt: serverTimestamp(), updatedBy: currentUser.email || '' };
     batch.set(doc(db, 'chapterOfficers', role.id), updated);
-    createAudit(batch, isActive ? 'chapter-role-deactivate' : 'chapter-role-reactivate', role, updated);
+    createAudit(batch, isActive ? 'chapter-role-deactivate' : 'chapter-role-reactivate', role, { ...updated, id });
     await batch.commit();
     setStatus(roleStatus, isActive ? '役職を休止・退会扱いにし、サイト上で非表示にしました。' : '役職を再開し、サイトに表示しました。');
   } catch (error) {
