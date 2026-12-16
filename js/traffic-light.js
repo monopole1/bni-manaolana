@@ -27,22 +27,12 @@ function formatSixMonthValue(item, report) {
 }
 
 function renderReport(report, reports = []) {
-  const monthText = report.month.replace('-', '年') + '月';
-  document.getElementById('traffic-month-heading').textContent = monthText + 'の月間実績';
-  const monthPeriod = document.getElementById('traffic-month-period');
-  if (!Array.isArray(report.monthlyMetrics)) {
-    monthPeriod.textContent = '月間実績が含まれていない旧データです。マイページからPALMSを再取り込みしてください。';
-  } else {
-    monthPeriod.textContent = report.monthlyMeetings
-      ? '対象期間：' + report.monthStart.replaceAll('-', '/') + ' 〜 ' + report.monthEnd.replaceAll('-', '/') + '（会議 ' + report.monthlyMeetings + ' 回）'
-      : '対象期間：' + report.monthStart.replaceAll('-', '/') + ' 〜 ' + report.monthEnd.replaceAll('-', '/') + '（PALMSに当月の会議データがありません）';
-  }
   const monthlyChart = document.getElementById('traffic-month-chart');
   monthlyChart.replaceChildren();
   if (!Array.isArray(report.monthlyMetrics)) {
     const message = document.createElement('p');
     message.className = 'traffic-period';
-    message.textContent = 'マイページからPALMSを再取り込みすると、月別グラフが表示されます。';
+    message.textContent = '月間実績がありません。マイページからPALMSを再取り込みしてください。';
     monthlyChart.appendChild(message);
   } else {
     const monthlyReports = reports.filter((entry) => Array.isArray(entry.monthlyMetrics));
@@ -57,9 +47,6 @@ function renderReport(report, reports = []) {
       card.appendChild(heading);
       const row = document.createElement('div');
       row.className = 'traffic-month-bar traffic-month-bar--selected';
-      const label = document.createElement('span');
-      label.className = 'traffic-month-bar__month';
-      label.textContent = Number(report.month.slice(5, 7)) + '月';
       const track = document.createElement('span');
       track.className = 'traffic-month-bar__track';
       const fill = document.createElement('span');
@@ -70,21 +57,17 @@ function renderReport(report, reports = []) {
       const actual = document.createElement('span');
       actual.className = 'traffic-month-bar__value';
       actual.textContent = formatMonthlyValue(item, report);
-      row.append(label, track, actual);
+      row.append(track, actual);
       card.appendChild(row);
       monthlyChart.appendChild(card);
     });
   }
 
-  const periodStart = report.periodStart || report.coverageFrom;
-  const periodEnd = report.periodEnd || report.coverageTo;
-  document.getElementById('traffic-period').textContent = periodStart && periodEnd
-    ? '対象期間：' + periodStart.replaceAll('-', '/') + ' 〜 ' + periodEnd.replaceAll('-', '/') + '（会議 ' + report.meetingsInPeriod + ' 回）' +
-      (report.periodIncomplete ? ' ※6か月分の会議データが不足している可能性があり、スコアは暫定です。' : '')
-    : '集計対象期間にPALMSデータがありません。';
+  document.getElementById('traffic-period').textContent = '集計会議 ' + report.meetingsInPeriod + ' 回' +
+    (report.periodIncomplete ? ' ※6か月分の会議データが不足している可能性があり、スコアは暫定です。' : '');
   const total = document.getElementById('traffic-total');
   total.className = 'traffic-total traffic-total--' + report.color;
-  total.replaceChildren(document.createTextNode(monthText + ' 総合スコア'));
+  total.replaceChildren(document.createTextNode('総合スコア'));
   const score = document.createElement('strong');
   score.textContent = report.totalScore + ' / 100';
   total.appendChild(score);

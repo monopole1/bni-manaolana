@@ -9,7 +9,7 @@
   <link rel="icon" href="images/emblem.webp">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/member-admin.css?v=20261216c">
-  <link rel="stylesheet" href="css/traffic-light.css?v=20261217d">
+  <link rel="stylesheet" href="css/traffic-light.css?v=20261217f">
 </head>
 <body class="member-admin-page">
   <header class="calendar-header">
@@ -24,15 +24,13 @@
       <button id="traffic-facebook" type="button">Facebookでログイン</button>
     </div>
     <section id="traffic-content" hidden>
-      <label class="traffic-month-label">表示月<select id="traffic-month"></select></label>
-      <section class="traffic-section" aria-labelledby="traffic-month-heading">
-        <h2 id="traffic-month-heading">選択月の実績</h2>
-        <p id="traffic-month-period" class="traffic-period"></p>
+      <label class="traffic-month-label">表示月<select id="traffic-month"></select><span>の月間実績</span></label>
+      <section class="traffic-section" aria-label="選択月の実績">
         <div id="traffic-month-chart" class="traffic-month-chart" role="list" aria-label="各月の実績推移"></div>
         <p class="traffic-note">ここには選択月の実績のみ表示します。棒の長さは取込済み期間内の同項目最大値との比率です。</p>
       </section>
       <section class="traffic-section" aria-labelledby="traffic-six-month-heading">
-        <h2 id="traffic-six-month-heading">選択月までの6か月評価</h2>
+        <h2 id="traffic-six-month-heading">直近6か月の評価</h2>
       <p id="traffic-period" class="traffic-period"></p>
       <div id="traffic-total" class="traffic-total"></div>
       <div id="traffic-chart" class="traffic-chart" role="list" aria-label="各項目のスコアと色"></div>
@@ -40,6 +38,6 @@
       </section>
     </section>
   </main>
-  <script type="module" src="js/traffic-light.js?v=20261217c"></script>
+  <script type="module" src="js/traffic-light.js?v=20261217e"></script>
 </body>
 </html>
