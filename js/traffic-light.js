@@ -9,8 +9,47 @@ const monthLabels = ['1月','2月','3月','4月','5月','6月','7月','8月','9�
 
 function renderReport(report) {
   const monthText = report.month.replace('-', '年') + '月';
-  document.getElementById('traffic-period').textContent = report.coverageFrom && report.coverageTo
-    ? '集計対象：' + report.coverageFrom.replaceAll('-', '/') + ' 〜 ' + report.coverageTo.replaceAll('-', '/') + '（会議 ' + report.meetingsInPeriod + ' 回）' +
+  document.getElementById('traffic-month-heading').textContent = monthText + 'の月間実績';
+  const monthPeriod = document.getElementById('traffic-month-period');
+  if (!Array.isArray(report.monthlyMetrics)) {
+    monthPeriod.textContent = '月間実績が含まれていない旧データです。マイページからPALMSを再取り込みしてください。';
+  } else {
+    monthPeriod.textContent = report.monthlyMeetings
+      ? '対象期間：' + report.monthStart.replaceAll('-', '/') + ' 〜 ' + report.monthEnd.replaceAll('-', '/') + '（会議 ' + report.monthlyMeetings + ' 回）'
+      : '対象期間：' + report.monthStart.replaceAll('-', '/') + ' 〜 ' + report.monthEnd.replaceAll('-', '/') + '（PALMSに当月の会議データがありません）';
+  }
+  const monthlyTable = document.getElementById('traffic-month-table-body');
+  monthlyTable.replaceChildren();
+  if (!Array.isArray(report.monthlyMetrics)) {
+    const row = document.createElement('tr');
+    const message = document.createElement('td');
+    message.colSpan = 2;
+    message.textContent = 'マイページからPALMSを再取り込みすると、月間実績が表示されます。';
+    row.appendChild(message);
+    monthlyTable.appendChild(row);
+  } else report.monthlyMetrics.forEach((item) => {
+    const row = document.createElement('tr');
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.textContent = item.label;
+    const actual = document.createElement('td');
+    if (item.value === null || (report.monthlyMeetings === 0 && item.key !== 'sponsors')) {
+      actual.textContent = 'データなし';
+    } else if (item.key === 'tyfcb') {
+      actual.textContent = Math.round(item.value).toLocaleString('ja-JP') + ' 円';
+    } else if (item.key === 'attendance') {
+      actual.textContent = item.value.toFixed(1) + '%（出席 ' + report.monthlyAttended + ' / 会議 ' + report.monthlyMeetings + ' 回）';
+    } else {
+      actual.textContent = item.value + ' ' + item.unit;
+    }
+    row.append(label, actual);
+    monthlyTable.appendChild(row);
+  });
+
+  const periodStart = report.periodStart || report.coverageFrom;
+  const periodEnd = report.periodEnd || report.coverageTo;
+  document.getElementById('traffic-period').textContent = periodStart && periodEnd
+    ? '対象期間：' + periodStart.replaceAll('-', '/') + ' 〜 ' + periodEnd.replaceAll('-', '/') + '（会議 ' + report.meetingsInPeriod + ' 回）' +
       (report.periodIncomplete ? ' ※6か月分の会議データが不足している可能性があり、スコアは暫定です。' : '')
     : '集計対象期間にPALMSデータがありません。';
   const total = document.getElementById('traffic-total');

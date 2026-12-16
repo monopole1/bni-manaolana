@@ -1,4 +1,8 @@
 .traffic-main { max-width:1020px; }
+.traffic-section { margin-top:26px; }
+.traffic-section h2 { margin:18px 0 10px; color:#17294b; font-size:20px; }
+.traffic-month-table { max-width:720px; }
+.traffic-month-table th:first-child { width:42%; }
 .traffic-month-label { display:flex; align-items:center; gap:10px; margin:22px 0 8px; font-weight:700; }
 .traffic-month-label select { min-height:42px; min-width:150px; border:1px solid #aeb9ca; border-radius:6px; padding:6px 10px; font:inherit; }
 .traffic-period,.traffic-note { color:#59667b; font-size:14px; }

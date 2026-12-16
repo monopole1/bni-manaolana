@@ -97,14 +97,32 @@ function metric(key, label, value, score, color, unit = '') {
   return { key, label, value, score, color, unit };
 }
 
+function actualMetric(key, label, value, unit = '') {
+  return { key, label, value, unit };
+}
+
 function buildMonthReport(palms, year, month) {
   const end = new Date(year, month, 0);
   const start = new Date(year, month - 6, 1);
+  const monthStart = new Date(year, month - 1, 1);
   const startKey = localDateKey(start);
   const endKey = localDateKey(end);
+  const monthStartKey = localDateKey(monthStart);
+  const monthMeetings = palms.meetings.filter((item) => item.date >= monthStartKey && item.date <= endKey);
   const windowMeetings = palms.meetings.filter((item) => item.date >= startKey && item.date <= endKey);
   const periodWeeks = Math.max(1, (end.getTime() - start.getTime() + DAY_MS) / DAY_MS / 7);
   const total = (key) => windowMeetings.reduce((sum, item) => sum + item[key], 0);
+  const monthTotal = (key) => monthMeetings.reduce((sum, item) => sum + item[key], 0);
+  const monthAttended = monthMeetings.filter((item) => ['出', '代'].includes(item.attendance)).length;
+  const monthlyMetrics = [
+    actualMetric('visitors', 'ビジター数', monthTotal('visitors'), '人'),
+    actualMetric('tyfcb', 'TYFCB', monthTotal('tyfcbYen'), '円'),
+    actualMetric('oneToOnes', '1to1', monthTotal('oneToOnes'), '回'),
+    actualMetric('referrals', 'リファーラル', monthTotal('referrals'), '件'),
+    actualMetric('sponsors', 'スポンサー数', palms.sponsorshipDates.filter((date) => date >= monthStartKey && date <= endKey).length, '人'),
+    actualMetric('ceu', 'CEU', monthTotal('ceu'), 'CEU'),
+    actualMetric('attendance', '出席率', monthMeetings.length ? monthAttended / monthMeetings.length * 100 : null, '%')
+  ];
   const visitors = total('visitors');
   const tyfcb = total('tyfcbYen');
   const oneToOnes = total('oneToOnes') / periodWeeks;
@@ -151,11 +169,18 @@ function buildMonthReport(palms, year, month) {
   const expectedWeeks = Math.round((end.getTime() - start.getTime() + DAY_MS) / DAY_MS / 7);
   return {
     month: year + '-' + String(month).padStart(2, '0'),
+    monthlyMetrics,
+    monthlyMeetings: monthMeetings.length,
+    monthlyAttended,
+    monthStart: monthStartKey,
+    monthEnd: endKey,
     metrics,
     totalScore,
     color,
     meetingsInPeriod: windowMeetings.length,
     periodIncomplete: windowMeetings.length < Math.max(1, expectedWeeks - 4),
+    periodStart: startKey,
+    periodEnd: endKey,
     coverageFrom: windowMeetings[0]?.date || '',
     coverageTo: windowMeetings.at(-1)?.date || ''
   };
