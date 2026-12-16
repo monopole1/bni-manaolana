@@ -158,7 +158,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.month is string
-        && request.resource.data.metrics is map
+        && request.resource.data.metrics is list
         && request.resource.data.totalScore is number
         && request.resource.data.color in ['green', 'yellow', 'red', 'gray']
         && request.resource.data.updatedAt is timestamp;
