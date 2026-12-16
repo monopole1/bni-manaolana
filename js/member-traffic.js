@@ -30,7 +30,9 @@ function extractPalms(xmlText) {
   rows.some((row) => {
     const labelIndex = row.findIndex((value) => String(value || '').includes('メンバー:'));
     if (labelIndex < 0) return false;
-    memberName = String(row[labelIndex + 1] || '').trim();
+    // PALMS merges the member label across several columns, so the name is
+    // often not in the immediately adjacent array slot.
+    memberName = String(row.slice(labelIndex + 1).find((value) => String(value || '').trim()) || '').trim();
     return true;
   });
   const headerIndex = rows.findIndex((row) => row.some((value) => value === 'ミーティングの日付'));
