@@ -1,17 +1,6 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-
-const app = initializeApp({
-  apiKey: 'AIzaSyDqVXBRQ0DCcoMN-GX-TvDvGOfODmhY6HQ',
-  authDomain: 'manaolana-e271b.firebaseapp.com',
-  projectId: 'manaolana-e271b',
-  storageBucket: 'manaolana-e271b.firebasestorage.app',
-  messagingSenderId: '608069404042',
-  appId: '1:608069404042:web:3aa47231db701716233473'
-});
-const auth = getAuth(app);
-const db = getFirestore(app);
+import { GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { auth, db } from './firebase-app.js';
 const TOP_ADMIN_EMAIL = 'elrise.corp@gmail.com';
 const status = document.getElementById('member-admin-status');
 const feedback = document.getElementById('member-admin-feedback');

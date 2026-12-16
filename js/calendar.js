@@ -1,6 +1,4 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
-  getAuth,
   GoogleAuthProvider,
   FacebookAuthProvider,
   signInWithPopup,
@@ -10,7 +8,6 @@ import {
   onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
-  getFirestore,
   collection,
   doc,
   arrayUnion,
@@ -23,20 +20,7 @@ import {
   serverTimestamp,
   writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDqVXBRQ0DCcoMN-GX-TvDvGOfODmhYH6Q",
-  authDomain: "manaolana-e271b.firebaseapp.com",
-  projectId: "manaolana-e271b",
-  storageBucket: "manaolana-e271b.firebasestorage.app",
-  messagingSenderId: "608069404042",
-  appId: "1:608069404042:web:3aa47231db701716233473",
-  measurementId: "G-QNJXJ8PG9K"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+import { auth, db } from './firebase-app.js';
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 const facebookProvider = new FacebookAuthProvider();

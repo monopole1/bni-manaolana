@@ -1,11 +1,7 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, updateDoc, collection, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { doc, getDoc, updateDoc, collection, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { parsePalmsFile } from './member-traffic.js';
-
-const app = initializeApp({ apiKey:'AIzaSyDqVXBRQ0DCcoMN-GX-TvDvGOfODmhYH6Q', authDomain:'manaolana-e271b.firebaseapp.com', projectId:'manaolana-e271b', storageBucket:'manaolana-e271b.firebasestorage.app', messagingSenderId:'608069404042', appId:'1:608069404042:web:3aa47231db701716233473' });
-const auth = getAuth(app);
-const db = getFirestore(app);
+import { auth, db } from './firebase-app.js';
 const status = document.getElementById('mypage-status');
 const login = document.getElementById('mypage-login');
 const content = document.getElementById('mypage-content');
