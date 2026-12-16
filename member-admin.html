@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://www.gstatic.com https://apis.google.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://www.facebook.com https://*.firebaseapp.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.facebook.com https://apis.google.com; base-uri 'none'">
+  <title>メンバー権限管理｜BNI Mana'olana</title>
+  <link rel="icon" href="images/emblem.webp">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/member-admin.css">
+</head>
+<body class="member-admin-page">
+  <header class="calendar-header">
+    <a class="brand" href="index.html" aria-label="トップへ"><img src="images/emblem.webp" alt="" width="56" height="49"><span class="brand__text"><span class="brand__bni">BNI</span><span class="brand__name">Mana’olana Chapter</span></span></a>
+    <a class="calendar-home-link" href="calendar.html">カレンダーへ戻る</a>
+  </header>
+  <main class="member-admin-main">
+    <h1>メンバー権限管理</h1>
+    <p id="member-admin-status" role="status">ログインしてください。</p>
+    <div class="member-admin-login" id="member-admin-login">
+      <button id="member-admin-google" type="button">Googleでログイン</button>
+      <button id="member-admin-facebook" type="button">Facebookでログイン</button>
+    </div>
+    <section id="member-admin-content" hidden>
+      <h2>メンバーを登録</h2>
+      <p>登録したメールアドレスでログインした人に、メンバー権限が付与されます。管理者にはカレンダーなどのメンバー機能が含まれます。管理者のプロフィールやPALMSレポートを紐づける場合も、ここでサイトメンバーを指定してください。</p>
+      <form id="member-access-form" class="member-access-form">
+        <label>メンバーのメールアドレス<input name="email" type="email" required autocomplete="email"></label>
+        <label>サイトのメンバー<select name="memberId" required><option value="">選択してください</option></select></label>
+        <button type="submit">メンバー権限を付与</button>
+      </form>
+      <p id="member-admin-feedback" role="status"></p>
+      <h2>登録済みメンバー</h2>
+      <ul id="member-access-list" class="member-access-list"></ul>
+    </section>
+  </main>
+  <script type="module" src="js/member-admin.js"></script>
+</body>
+</html>

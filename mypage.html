@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://www.gstatic.com https://apis.google.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://www.facebook.com https://*.firebaseapp.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.facebook.com https://apis.google.com; base-uri 'none'">
+  <title>マイページ｜BNI Mana'olana</title>
+  <link rel="icon" href="images/emblem.webp">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/member-admin.css">
+  <link rel="stylesheet" href="css/traffic-light.css">
+</head>
+<body class="member-admin-page">
+  <header class="calendar-header">
+    <a class="brand" href="index.html" aria-label="トップへ戻る"><img src="images/emblem.webp" alt="" width="56" height="49"><span class="brand__text"><span class="brand__bni">BNI</span><span class="brand__name">Mana’olana Chapter</span></span></a>
+    <a class="calendar-home-link" href="calendar.html">カレンダーへ戻る</a>
+  </header>
+  <main class="member-admin-main">
+    <h1>マイページ</h1>
+    <p id="mypage-status" role="status">ログインしてください。</p>
+    <div class="member-admin-login" id="mypage-login">
+      <button id="mypage-google" type="button">Googleでログイン</button>
+      <button id="mypage-facebook" type="button">Facebookでログイン</button>
+    </div>
+    <section id="mypage-content" hidden>
+      <p><a class="member-admin-link" href="traffic-light.html">自分のトラフィックライトを見る</a></p>
+      <h2>プロフィール</h2>
+      <form id="profile-form" class="profile-form">
+        <label>氏名<input name="name" maxlength="100" required></label>
+        <label>ふりがな<input name="kana" maxlength="100"></label>
+        <label>会社名<input name="company" maxlength="160" required></label>
+        <label>ウェブサイト<input name="url" type="text" inputmode="url" autocomplete="url" maxlength="500"></label>
+        <label class="profile-form__wide">紹介文<textarea name="text" rows="6" maxlength="3000"></textarea></label>
+        <label class="profile-form__wide">コンタクトリスト<textarea name="contact" rows="3" maxlength="2000"></textarea></label>
+        <button type="submit">プロフィールを保存</button>
+      </form>
+      <p id="profile-feedback" role="status"></p>
+      <h2>Palmsレポートをインポート</h2>
+      <p>Palmsの「個人用PALMSレポート」.xlsを選択してください。ファイル自体は保存せず、集計結果のみを登録します。</p>
+      <form id="palms-form" class="palms-form">
+        <label>PALMSレポート（.xls）<input name="file" type="file" accept=".xls,application/vnd.ms-excel,application/xml,text/xml" required></label>
+        <button type="submit">集計して保存</button>
+      </form>
+      <p id="palms-feedback" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="js/mypage.js"></script>
+</body>
+</html>

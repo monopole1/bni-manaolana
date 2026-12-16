@@ -1,0 +1,18 @@
+.traffic-main { max-width:1020px; }
+.traffic-month-label { display:flex; align-items:center; gap:10px; margin:22px 0 8px; font-weight:700; }
+.traffic-month-label select { min-height:42px; min-width:150px; border:1px solid #aeb9ca; border-radius:6px; padding:6px 10px; font:inherit; }
+.traffic-period,.traffic-note { color:#59667b; font-size:14px; }
+.traffic-total { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:18px 0; padding:18px 20px; border-radius:10px; color:#17294b; font-size:20px; font-weight:800; }
+.traffic-total strong { font-size:32px; }
+.traffic-total--green { background:#a8e1a6; }.traffic-total--yellow { background:#ffe47b; }.traffic-total--red { background:#f29b9e; }.traffic-total--gray { background:#d3d3d3; }
+.traffic-chart { display:grid; gap:14px; margin:20px 0 28px; }
+.traffic-bar-item { display:grid; grid-template-columns:minmax(180px,1fr) minmax(140px,2fr) 80px; gap:12px; align-items:center; }
+.traffic-bar-label { font-weight:700; }.traffic-bar-track { height:22px; overflow:hidden; border-radius:999px; background:#edf0f5; }
+.traffic-bar-fill { height:100%; min-width:2px; border-radius:inherit; transition:width .25s ease; }
+.traffic-bar-fill--green { background:#36a853; }.traffic-bar-fill--yellow { background:#f2c230; }.traffic-bar-fill--red { background:#e2525a; }.traffic-bar-fill--gray { background:#a4a8af; }
+.traffic-bar-score { text-align:right; font-variant-numeric:tabular-nums; }
+.traffic-table-wrap { overflow-x:auto; }.traffic-table { width:100%; border-collapse:collapse; font-size:14px; }
+.traffic-table th,.traffic-table td { padding:10px 12px; text-align:left; border:1px solid #dce2ee; }
+.traffic-table th { background:#eef1f5; }.traffic-pill { display:inline-block; min-width:4.2em; padding:3px 8px; border-radius:999px; text-align:center; font-weight:700; }
+.traffic-pill--green { background:#a8e1a6; }.traffic-pill--yellow { background:#ffe47b; }.traffic-pill--red { background:#f29b9e; }.traffic-pill--gray { background:#d3d3d3; }
+@media(max-width:640px) { .traffic-total { font-size:17px; }.traffic-total strong { font-size:27px; }.traffic-bar-item { grid-template-columns:1fr auto; gap:6px 10px; }.traffic-bar-track { grid-column:1 / -1; grid-row:2; }.traffic-bar-score { grid-column:2; grid-row:1; }.traffic-table th,.traffic-table td { padding:8px 9px; white-space:nowrap; } }

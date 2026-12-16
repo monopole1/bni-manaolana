@@ -11,7 +11,7 @@
   <title>チャプターカレンダー｜BNI Mana'olana</title>
   <link rel="icon" href="images/emblem.webp">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/calendar.css?v=20261215c">
+  <link rel="stylesheet" href="css/calendar.css?v=20261216a">
 </head>
 <body class="calendar-page">
   <header class="calendar-header">
@@ -32,6 +32,11 @@
       <button class="calendar-nav" id="next-month" type="button" aria-label="次の月">&rsaquo;</button>
       <button class="calendar-today" id="today-month" type="button">今月</button>
     </div>
+
+    <nav class="member-tools" id="member-tools" aria-label="メンバー向けページ" hidden>
+      <a href="mypage.html">マイページ</a>
+      <a href="traffic-light.html">トラフィックライト</a>
+    </nav>
 
     <section class="calendar-editor" aria-labelledby="event-editor-title">
       <div class="calendar-editor__head">
@@ -111,7 +116,7 @@
           </div>
         </fieldset>
         <label class="event-memo">
-          <span>メモ（ログインした閲覧者・管理者のみ閲覧できます）</span>
+          <span>メモ（メンバーのみ閲覧できます）</span>
           <textarea name="memo" rows="3" maxlength="1000" placeholder="補足事項"></textarea>
         </label>
         <input type="hidden" name="id">
@@ -122,6 +127,7 @@
       </form>
 
       <section class="admin-panel" id="admin-panel" aria-labelledby="admin-panel-title" hidden>
+        <p><a class="member-admin-link" href="member-admin.html">メンバー権限を管理</a></p>
         <div class="admin-panel__heading">
           <h3 id="admin-panel-title">管理者リスト</h3>
           <button type="button" class="admin-list-toggle" id="admin-list-toggle" aria-label="管理者一覧・追加・削除を表示" aria-controls="admin-list-content" aria-expanded="false" title="管理者一覧・追加・削除を表示">
@@ -179,6 +185,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/calendar.js?v=20261215c"></script>
+  <script type="module" src="js/calendar.js?v=20261216a"></script>
 </body>
 </html>

@@ -54,6 +54,7 @@ const occurrenceActions = document.getElementById('event-detail-actions');
 const cancelButton = document.getElementById('event-cancel');
 const loginButton = document.getElementById('lock-toggle');
 const loginStatus = document.getElementById('login-status');
+const memberTools = document.getElementById('member-tools');
 const loginOptions = document.getElementById('login-options');
 const googleLoginButton = document.getElementById('google-login');
 const facebookLoginButton = document.getElementById('facebook-login');
@@ -74,9 +75,11 @@ let eventListStartIndex = 0;
 let eventsCache = [];
 let currentUser = null;
 let isAdmin = false;
+let isMember = false;
 let isTopAdmin = false;
 let adminAccessError = false;
 let adminUnsubscribe = null;
+let memberAccessUnsubscribe = null;
 let adminsCache = [];
 let privateDetailsUnsubscribe = null;
 let privateDetailsCache = new Map();
@@ -230,9 +233,9 @@ function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
     ['繰り返し', item.repeat || 'なし']
   ];
   const privateDetails = privateDetailsCache.get(item.id);
-  if (currentUser && !privateDetailsLoaded) {
+  if (isMember && !privateDetailsLoaded) {
     rows.push(['場所・メモ', privateDetailsError ? '読み込めませんでした。' : '読み込み中…']);
-  } else if (currentUser && privateDetailsLoaded) {
+  } else if (isMember && privateDetailsLoaded) {
     if (privateDetails?.location) rows.push(['場所', privateDetails.location]);
     if (privateDetails?.memo) rows.push(['メモ', privateDetails.memo]);
   }
@@ -256,15 +259,18 @@ function clearEventForm() {
 }
 
 function setEditorVisible() {
-  eventForm.hidden = !isAdmin;
+  eventForm.hidden = !isMember;
   adminPanel.hidden = !isAdmin;
+  memberTools.hidden = !isMember;
   loginOptions.hidden = true;
   loginStatus.textContent = currentUser
     ? (adminAccessError
       ? '管理者権限を確認できませんでした。Firestoreのルールを確認してください。'
       : (privateDetailsError
         ? '場所・メモを読み込めませんでした。Firestoreのルールを確認してください。'
-        : (isAdmin ? currentUser.email + ' でログイン中' : '閲覧権限のみです。管理者アカウントでログインしてください。')))
+        : (isAdmin ? currentUser.email + ' でログイン中（管理者・メンバー）'
+          : (isMember ? currentUser.email + ' でログイン中（メンバー）'
+            : 'メンバー権限がありません。管理者にご確認ください。'))))
     : '';
   const loginActionLabel = currentUser ? 'ログアウト' : 'ログイン';
   loginButton.setAttribute('aria-label', loginActionLabel);
@@ -307,6 +313,26 @@ function renderAdminList() {
       item.appendChild(removeButton);
     }
     adminList.appendChild(item);
+  });
+}
+
+function subscribePrivateDetails() {
+  if (privateDetailsUnsubscribe || !currentUser || !isMember) return;
+  privateDetailsUnsubscribe = onSnapshot(collection(db, 'calendarPrivateDetails'), (snapshot) => {
+    privateDetailsCache = new Map(snapshot.docs.map((detailDoc) => [detailDoc.id, detailDoc.data()]));
+    privateDetailsLoaded = true;
+    render();
+    if (activeEvent && document.getElementById('event-detail-dialog').open) {
+      showEventDetail(activeEvent, activeOccurrenceDate);
+    }
+  }, (error) => {
+    console.error('Failed to load private calendar details:', error);
+    privateDetailsError = true;
+    privateDetailsLoaded = true;
+    setEditorVisible();
+    if (activeEvent && document.getElementById('event-detail-dialog').open) {
+      showEventDetail(activeEvent, activeOccurrenceDate);
+    }
   });
 }
 
@@ -423,6 +449,10 @@ onAuthStateChanged(auth, async (user) => {
     privateDetailsUnsubscribe();
     privateDetailsUnsubscribe = null;
   }
+  if (memberAccessUnsubscribe) {
+    memberAccessUnsubscribe();
+    memberAccessUnsubscribe = null;
+  }
   adminsCache = [];
   privateDetailsCache = new Map();
   privateDetailsLoaded = false;
@@ -431,29 +461,12 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
   isTopAdmin = Boolean(user && emailKey(user.email) === TOP_ADMIN_EMAIL);
   isAdmin = isTopAdmin;
+  isMember = false;
   if (activeEvent && document.getElementById('event-detail-dialog').open) {
     showEventDetail(activeEvent, activeOccurrenceDate);
   }
   setEditorVisible();
   render();
-  if (user) {
-    privateDetailsUnsubscribe = onSnapshot(collection(db, 'calendarPrivateDetails'), (snapshot) => {
-      privateDetailsCache = new Map(snapshot.docs.map((detailDoc) => [detailDoc.id, detailDoc.data()]));
-      privateDetailsLoaded = true;
-      render();
-      if (activeEvent && document.getElementById('event-detail-dialog').open) {
-        showEventDetail(activeEvent, activeOccurrenceDate);
-      }
-    }, (error) => {
-      console.error('Failed to load private calendar details:', error);
-      privateDetailsError = true;
-      privateDetailsLoaded = true;
-      setEditorVisible();
-      if (activeEvent && document.getElementById('event-detail-dialog').open) {
-        showEventDetail(activeEvent, activeOccurrenceDate);
-      }
-    });
-  }
   if (user && !isTopAdmin && user.email) {
     try {
       const adminSnapshot = await getDoc(doc(db, 'calendarAdmins', emailKey(user.email)));
@@ -464,14 +477,47 @@ onAuthStateChanged(auth, async (user) => {
       adminAccessError = true;
     }
   }
+  if (user && user.email) {
+    memberAccessUnsubscribe = onSnapshot(doc(db, 'memberAccess', emailKey(user.email)), (memberSnapshot) => {
+      if (auth.currentUser?.uid !== user.uid) return;
+      isMember = isAdmin || memberSnapshot.exists();
+      if (isMember) {
+        subscribePrivateDetails();
+      } else if (privateDetailsUnsubscribe) {
+        privateDetailsUnsubscribe();
+        privateDetailsUnsubscribe = null;
+        privateDetailsCache = new Map();
+        privateDetailsLoaded = false;
+      }
+      setEditorVisible();
+      render();
+    }, (error) => {
+      console.error('Failed to check member access:', error);
+      if (!isAdmin) adminAccessError = true;
+      setEditorVisible();
+    });
+  }
   if (user && isAdmin) {
-    adminUnsubscribe = onSnapshot(collection(db, 'calendarAdmins'), (snapshot) => {
+    adminUnsubscribe = onSnapshot(collection(db, 'calendarAdmins'), async (snapshot) => {
       adminsCache = snapshot.docs.map((adminDoc) => ({
         email: String(adminDoc.data().email || adminDoc.id)
       }));
       if (!isTopAdmin && !adminsCache.some((admin) => emailKey(admin.email) === emailKey(currentUser?.email))) {
         isAdmin = false;
+        try {
+          const access = await getDoc(doc(db, 'memberAccess', emailKey(currentUser?.email)));
+          isMember = access.exists();
+          if (!isMember && privateDetailsUnsubscribe) {
+            privateDetailsUnsubscribe();
+            privateDetailsUnsubscribe = null;
+            privateDetailsCache = new Map();
+            privateDetailsLoaded = false;
+          }
+        } catch (error) {
+          console.error('Failed to recheck member access:', error);
+        }
         setEditorVisible();
+        render();
       }
       renderAdminList();
     }, async (error) => {
@@ -521,7 +567,7 @@ async function saveAudit(action, before, after) {
 
 eventForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!isAdmin || !currentUser) return;
+  if (!isMember || !currentUser) return;
   const formData = new FormData(eventForm);
   const titleValue = String(formData.get('title') || '').trim();
   const startValue = String(formData.get('start') || '');
@@ -545,6 +591,7 @@ eventForm.addEventListener('submit', async (event) => {
   }
 
   const id = String(formData.get('id') || '');
+  if (id && !isAdmin) return;
   const record = {
     id: id || crypto.randomUUID(),
     title: titleValue,
@@ -554,12 +601,16 @@ eventForm.addEventListener('submit', async (event) => {
     color: colorValue,
     targets,
     updatedAt: serverTimestamp(),
-    updatedBy: {
+    updatedBy: isAdmin ? {
       uid: currentUser.uid,
       email: currentUser.email || '',
       name: currentUser.displayName || ''
-    }
+    } : { uid: currentUser.uid }
   };
+  if (!id) {
+    record.createdAt = serverTimestamp();
+    record.createdBy = { uid: currentUser.uid };
+  }
   const privateRecord = {
     location: locationValue,
     memo: memoValue,
@@ -574,11 +625,11 @@ eventForm.addEventListener('submit', async (event) => {
     batch.set(eventRef, record, { merge: true });
     if (locationValue || memoValue) {
       batch.set(privateDetailsRef, privateRecord);
-    } else {
+    } else if (isAdmin) {
       batch.delete(privateDetailsRef);
     }
     await batch.commit();
-    await saveAudit(id ? 'edit' : 'create', before, record);
+    if (isAdmin) await saveAudit(id ? 'edit' : 'create', before, record);
     clearEventForm();
   } catch (error) {
     window.alert('予定を保存できませんでした。');
@@ -687,7 +738,7 @@ function renderList() {
     const targets = document.createElement('small');
     targets.textContent = '対象：' + ((item.targets || []).join('・') || 'なし');
     details.append(name, targets);
-    if (currentUser && privateDetailsLoaded) {
+    if (isMember && privateDetailsLoaded) {
       const privateDetails = privateDetailsCache.get(item.id);
       const location = document.createElement('small');
       location.className = 'event-list-private';
@@ -832,7 +883,7 @@ function renderCalendar() {
         visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
         render();
       }
-      if (isAdmin) {
+      if (isMember) {
         eventForm.elements.start.value = dateKey(date) + 'T09:00';
         eventForm.elements.end.value = dateKey(date) + 'T10:00';
         eventForm.elements.title.focus();

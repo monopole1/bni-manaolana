@@ -6,6 +6,9 @@
 .calendar-home-link { color: var(--navy); font-weight: 700; text-decoration: none; }
 .calendar-main { width: 100%; max-width: none; margin: 0 auto; padding: 32px 24px 64px; }
 .calendar-toolbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-bottom: 20px; }
+.member-tools { display:flex; justify-content:flex-end; gap:10px; margin:0 0 12px; }
+.member-tools[hidden] { display:none; }
+.member-tools a { display:inline-block; border:1px solid var(--line); border-radius:6px; padding:7px 12px; color:var(--navy-deep); background:#fff; text-decoration:none; font-size:14px; font-weight:700; }
 .calendar-toolbar h1 { margin: 0; text-align: center; color: var(--navy-deep); font-family: var(--font-serif); white-space: nowrap; }
 .calendar-nav, .calendar-today, .calendar-lock-toggle, .event-submit, .event-cancel {
   min-height: 44px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer;

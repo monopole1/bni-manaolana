@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://www.gstatic.com https://apis.google.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://www.facebook.com https://*.firebaseapp.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.facebook.com https://apis.google.com; base-uri 'none'">
+  <title>メンバートラフィックライト｜BNI Mana'olana</title>
+  <link rel="icon" href="images/emblem.webp">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/member-admin.css">
+  <link rel="stylesheet" href="css/traffic-light.css">
+</head>
+<body class="member-admin-page">
+  <header class="calendar-header">
+    <a class="brand" href="index.html" aria-label="トップへ戻る"><img src="images/emblem.webp" alt="" width="56" height="49"><span class="brand__text"><span class="brand__bni">BNI</span><span class="brand__name">Mana’olana Chapter</span></span></a>
+    <a class="calendar-home-link" href="mypage.html">マイページへ戻る</a>
+  </header>
+  <main class="member-admin-main traffic-main">
+    <h1>メンバートラフィックライト</h1>
+    <p id="traffic-status" role="status">ログインしてください。</p>
+    <div class="member-admin-login" id="traffic-login">
+      <button id="traffic-google" type="button">Googleでログイン</button>
+      <button id="traffic-facebook" type="button">Facebookでログイン</button>
+    </div>
+    <section id="traffic-content" hidden>
+      <label class="traffic-month-label">表示月<select id="traffic-month"></select></label>
+      <p id="traffic-period" class="traffic-period"></p>
+      <div id="traffic-total" class="traffic-total"></div>
+      <div id="traffic-chart" class="traffic-chart" role="list" aria-label="各項目のスコアと色"></div>
+      <div class="traffic-table-wrap"><table class="traffic-table"><thead><tr><th>項目</th><th>実績</th><th>スコア</th><th>評価</th></tr></thead><tbody id="traffic-table-body"></tbody></table></div>
+      <p class="traffic-note">表示値は読み込んだPALMSレポートを基に、選択月までの6か月間で算出しています。</p>
+    </section>
+  </main>
+  <script type="module" src="js/traffic-light.js"></script>
+</body>
+</html>
