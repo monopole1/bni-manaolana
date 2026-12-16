@@ -50,6 +50,7 @@ function extractPalms(xmlText) {
   const required = [dateColumn, attendanceColumn, visitorColumn, oneToOneColumn, tyfcbColumn, ceuColumn, internalReferralColumn, externalReferralColumn];
   if (required.some((index) => index < 0)) throw new Error('必要なPALMS項目が不足しています。最新の個人用PALMSレポートを選んでください。');
   const meetingsByDate = new Map();
+  let meetingDataEnded = false;
   let sponsorSection = false;
   let trainingSection = false;
   const sponsorshipDates = [];
@@ -60,7 +61,12 @@ function extractPalms(xmlText) {
     if (sponsorSection && !trainingSection) {
       row.filter((value) => /^\d{4}-\d{2}-\d{2}/.test(value || '')).forEach((date) => sponsorshipDates.push(date.slice(0, 10)));
     }
+    if (meetingDataEnded) return;
     const date = row[dateColumn];
+    if (date === '合計') {
+      meetingDataEnded = true;
+      return;
+    }
     if (!/^\d{4}-\d{2}-\d{2}/.test(date || '')) return;
     meetingsByDate.set(date.slice(0, 10), {
       date: date.slice(0, 10),
