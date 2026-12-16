@@ -5,9 +5,28 @@ const status = document.getElementById('traffic-status');
 const login = document.getElementById('traffic-login');
 const content = document.getElementById('traffic-content');
 const monthSelect = document.getElementById('traffic-month');
-const monthLabels = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+function formatMonthlyValue(item, report) {
+  if (item.value === null || (report.monthlyMeetings === 0 && item.key !== 'sponsors')) return 'データなし';
+  if (item.key === 'tyfcb') return Math.round(item.value).toLocaleString('ja-JP') + ' 円';
+  if (item.key === 'attendance') {
+    return item.value.toFixed(1) + '%（' + report.monthlyAttended + '/' + report.monthlyMeetings + '回）';
+  }
+  return item.value + ' ' + item.unit;
+}
 
-function renderReport(report) {
+function formatSixMonthValue(item, report) {
+  if (item.key === 'tyfcb') return Math.round(item.value).toLocaleString('ja-JP') + ' 円';
+  if (item.key === 'attendance') {
+    const attended = report.attendedMeetings ?? Math.round(item.value * report.meetingsInPeriod / 100);
+    return item.value.toFixed(1) + '%（出席 ' + attended + '/' + report.meetingsInPeriod + ' 回）';
+  }
+  const formatted = ['oneToOnes', 'referrals', 'ceu'].includes(item.key)
+    ? item.value.toFixed(2)
+    : String(item.value);
+  return formatted + ' ' + item.unit;
+}
+
+function renderReport(report, reports = []) {
   const monthText = report.month.replace('-', '年') + '月';
   document.getElementById('traffic-month-heading').textContent = monthText + 'の月間実績';
   const monthPeriod = document.getElementById('traffic-month-period');
@@ -18,33 +37,47 @@ function renderReport(report) {
       ? '対象期間：' + report.monthStart.replaceAll('-', '/') + ' 〜 ' + report.monthEnd.replaceAll('-', '/') + '（会議 ' + report.monthlyMeetings + ' 回）'
       : '対象期間：' + report.monthStart.replaceAll('-', '/') + ' 〜 ' + report.monthEnd.replaceAll('-', '/') + '（PALMSに当月の会議データがありません）';
   }
-  const monthlyTable = document.getElementById('traffic-month-table-body');
-  monthlyTable.replaceChildren();
+  const monthlyChart = document.getElementById('traffic-month-chart');
+  monthlyChart.replaceChildren();
   if (!Array.isArray(report.monthlyMetrics)) {
-    const row = document.createElement('tr');
-    const message = document.createElement('td');
-    message.colSpan = 2;
-    message.textContent = 'マイページからPALMSを再取り込みすると、月間実績が表示されます。';
-    row.appendChild(message);
-    monthlyTable.appendChild(row);
-  } else report.monthlyMetrics.forEach((item) => {
-    const row = document.createElement('tr');
-    const label = document.createElement('th');
-    label.scope = 'row';
-    label.textContent = item.label;
-    const actual = document.createElement('td');
-    if (item.value === null || (report.monthlyMeetings === 0 && item.key !== 'sponsors')) {
-      actual.textContent = 'データなし';
-    } else if (item.key === 'tyfcb') {
-      actual.textContent = Math.round(item.value).toLocaleString('ja-JP') + ' 円';
-    } else if (item.key === 'attendance') {
-      actual.textContent = item.value.toFixed(1) + '%（出席 ' + report.monthlyAttended + ' / 会議 ' + report.monthlyMeetings + ' 回）';
-    } else {
-      actual.textContent = item.value + ' ' + item.unit;
-    }
-    row.append(label, actual);
-    monthlyTable.appendChild(row);
-  });
+    const message = document.createElement('p');
+    message.className = 'traffic-period';
+    message.textContent = 'マイページからPALMSを再取り込みすると、月別グラフが表示されます。';
+    monthlyChart.appendChild(message);
+  } else {
+    const monthlyReports = reports.filter((entry) => Array.isArray(entry.monthlyMetrics));
+    report.monthlyMetrics.forEach((item) => {
+      const values = monthlyReports.map((entry) => entry.monthlyMetrics.find((metric) => metric.key === item.key));
+      const maxValue = Math.max(1, ...values.map((value) => Number.isFinite(value?.value) ? value.value : 0));
+      const card = document.createElement('section');
+      card.className = 'traffic-month-metric';
+      card.setAttribute('role', 'listitem');
+      const heading = document.createElement('h3');
+      heading.textContent = item.label;
+      card.appendChild(heading);
+      monthlyReports.forEach((entry, index) => {
+        const monthMetric = values[index];
+        const row = document.createElement('div');
+        row.className = 'traffic-month-bar' + (entry.month === report.month ? ' traffic-month-bar--selected' : '');
+        const label = document.createElement('span');
+        label.className = 'traffic-month-bar__month';
+        label.textContent = Number(entry.month.slice(5, 7)) + '月';
+        const track = document.createElement('span');
+        track.className = 'traffic-month-bar__track';
+        const fill = document.createElement('span');
+        fill.className = 'traffic-month-bar__fill';
+        const value = Number.isFinite(monthMetric?.value) ? monthMetric.value : 0;
+        fill.style.width = Math.max(0, Math.min(100, value / maxValue * 100)) + '%';
+        track.appendChild(fill);
+        const actual = document.createElement('span');
+        actual.className = 'traffic-month-bar__value';
+        actual.textContent = monthMetric ? formatMonthlyValue(monthMetric, entry) : 'データなし';
+        row.append(label, track, actual);
+        card.appendChild(row);
+      });
+      monthlyChart.appendChild(card);
+    });
+  }
 
   const periodStart = report.periodStart || report.coverageFrom;
   const periodEnd = report.periodEnd || report.coverageTo;
@@ -60,9 +93,7 @@ function renderReport(report) {
   total.appendChild(score);
 
   const chart = document.getElementById('traffic-chart');
-  const table = document.getElementById('traffic-table-body');
   chart.replaceChildren();
-  table.replaceChildren();
   const maximums = { visitors:25, tyfcb:5, oneToOnes:20, referrals:25, sponsors:5, ceu:10, attendance:10 };
   report.metrics.forEach((item) => {
     const row = document.createElement('div');
@@ -74,42 +105,26 @@ function renderReport(report) {
     const track = document.createElement('div');
     track.className = 'traffic-bar-track';
     track.setAttribute('role','img');
-    track.setAttribute('aria-label', item.label + ' ' + item.score + '点、' + item.color);
+    const actualText = formatSixMonthValue(item, report);
+    track.setAttribute('aria-label', item.label + ' 実績 ' + actualText + '、評価 ' + item.score + '点、' + item.color);
     const fill = document.createElement('div');
     fill.className = 'traffic-bar-fill traffic-bar-fill--' + item.color;
     fill.style.width = Math.max(0, Math.min(100, item.score / maximums[item.key] * 100)) + '%';
     track.appendChild(fill);
     const barScore = document.createElement('strong');
     barScore.className = 'traffic-bar-score';
-    barScore.textContent = item.score + ' / ' + maximums[item.key];
-    row.append(label, track, barScore);
+    barScore.textContent = item.score + ' / ' + maximums[item.key] + ' 点';
+    const actual = document.createElement('span');
+    actual.className = 'traffic-bar-value';
+    actual.textContent = actualText;
+    row.append(label, track, actual, barScore);
     chart.appendChild(row);
-
-    const tableRow = document.createElement('tr');
-    const name = document.createElement('th');
-    name.scope = 'row';
-    name.textContent = item.label;
-    const value = document.createElement('td');
-    const numeric = item.key === 'tyfcb' ? Math.round(item.value).toLocaleString('ja-JP')
-      : item.key === 'attendance' ? item.value.toFixed(1)
-      : item.key === 'oneToOnes' || item.key === 'referrals' || item.key === 'ceu' ? item.value.toFixed(2)
-      : String(item.value);
-    value.textContent = numeric + ' ' + item.unit;
-    const points = document.createElement('td');
-    points.textContent = item.score + ' / ' + maximums[item.key];
-    const color = document.createElement('td');
-    const pill = document.createElement('span');
-    pill.className = 'traffic-pill traffic-pill--' + item.color;
-    pill.textContent = ({ green:'緑', yellow:'黄', red:'赤', gray:'対象外' })[item.color];
-    color.appendChild(pill);
-    tableRow.append(name, value, points, color);
-    table.appendChild(tableRow);
   });
 }
 
 monthSelect.addEventListener('change', () => {
   const report = window.memberTrafficReports?.find((item) => item.month === monthSelect.value);
-  if (report) renderReport(report);
+  if (report) renderReport(report, window.memberTrafficReports);
 });
 
 async function loginWith(provider) {
@@ -140,7 +155,7 @@ onAuthStateChanged(auth, async (user) => {
     window.memberTrafficReports = reports;
     monthSelect.replaceChildren(...reports.map((report) => new Option(report.month.replace('-', '年') + '月', report.month)));
     monthSelect.value = reports.at(-1).month;
-    renderReport(reports.at(-1));
+    renderReport(reports.at(-1), reports);
     status.textContent = user.email + ' のレポート';
     const logout = document.createElement('button');
     logout.type = 'button';

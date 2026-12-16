@@ -9,7 +9,7 @@
   <link rel="icon" href="images/emblem.webp">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/member-admin.css?v=20261216c">
-  <link rel="stylesheet" href="css/traffic-light.css?v=20261217a">
+  <link rel="stylesheet" href="css/traffic-light.css?v=20261217c">
 </head>
 <body class="member-admin-page">
   <header class="calendar-header">
@@ -28,23 +28,18 @@
       <section class="traffic-section" aria-labelledby="traffic-month-heading">
         <h2 id="traffic-month-heading">選択月の実績</h2>
         <p id="traffic-month-period" class="traffic-period"></p>
-        <div class="traffic-table-wrap">
-          <table class="traffic-table traffic-month-table">
-            <thead><tr><th>項目</th><th>当月の実績</th></tr></thead>
-            <tbody id="traffic-month-table-body"></tbody>
-          </table>
-        </div>
+        <div id="traffic-month-chart" class="traffic-month-chart" role="list" aria-label="各月の実績推移"></div>
+        <p class="traffic-note">各項目の棒は表示月内での相対値です。濃い色が選択月です。</p>
       </section>
       <section class="traffic-section" aria-labelledby="traffic-six-month-heading">
         <h2 id="traffic-six-month-heading">選択月までの6か月評価</h2>
       <p id="traffic-period" class="traffic-period"></p>
       <div id="traffic-total" class="traffic-total"></div>
       <div id="traffic-chart" class="traffic-chart" role="list" aria-label="各項目のスコアと色"></div>
-      <div class="traffic-table-wrap"><table class="traffic-table"><thead><tr><th>項目</th><th>実績</th><th>スコア</th><th>評価</th></tr></thead><tbody id="traffic-table-body"></tbody></table></div>
       <p class="traffic-note">上段は選択月単体の実績、下段は選択月を含む直近6か月の実績とスコアです。</p>
       </section>
     </section>
   </main>
-  <script type="module" src="js/traffic-light.js?v=20261217a"></script>
+  <script type="module" src="js/traffic-light.js?v=20261217b"></script>
 </body>
 </html>

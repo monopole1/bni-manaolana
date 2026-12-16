@@ -178,6 +178,7 @@ function buildMonthReport(palms, year, month) {
     totalScore,
     color,
     meetingsInPeriod: windowMeetings.length,
+    attendedMeetings: attended,
     periodIncomplete: windowMeetings.length < Math.max(1, expectedWeeks - 4),
     periodStart: startKey,
     periodEnd: endKey,
