@@ -1,6 +1,6 @@
 import { GoogleAuthProvider, FacebookAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { doc, getDoc, updateDoc, collection, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { parsePalmsFile } from './member-traffic.js';
+import { parsePalmsFile } from './member-traffic.js?v=20261216c';
 import { auth, db } from './firebase-app.js';
 const status = document.getElementById('mypage-status');
 const login = document.getElementById('mypage-login');
