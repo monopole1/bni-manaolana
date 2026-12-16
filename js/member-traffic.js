@@ -171,7 +171,7 @@ function buildMonthReport(palms, year, month) {
     month: year + '-' + String(month).padStart(2, '0'),
     monthlyMetrics,
     monthlyMeetings: monthMeetings.length,
-    monthlyAttended,
+    monthlyAttended: monthAttended,
     monthStart: monthStartKey,
     monthEnd: endKey,
     metrics,
