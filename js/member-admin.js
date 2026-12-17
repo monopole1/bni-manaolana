@@ -21,12 +21,7 @@ async function loadMembers() {
   members = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
     .sort((a, b) => a.order - b.order || String(a.name || '').localeCompare(String(b.name || ''), 'ja'));
   memberSelect.replaceChildren(new Option('選択してください', ''));
-  members.forEach((member) => {
-    const stateLabel = member.visible === false
-      ? '（休止・退会）'
-      : !(Number.isInteger(member.order) && member.order > 0) ? '（サイト未掲載）' : '';
-    memberSelect.add(new Option((member.name || member.id) + stateLabel, member.id));
-  });
+  members.forEach((member) => memberSelect.add(new Option(member.name || member.id, member.id)));
 }
 
 async function renderAccessList() {
