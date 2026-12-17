@@ -19,10 +19,14 @@ const emailKey = (email) => String(email || '').trim().toLowerCase();
 async function loadMembers() {
   const snapshot = await getDocs(collection(db, 'chapterMembers'));
   members = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
-    .filter((member) => member.visible !== false && Number.isInteger(member.order) && member.order > 0)
     .sort((a, b) => a.order - b.order || String(a.name || '').localeCompare(String(b.name || ''), 'ja'));
   memberSelect.replaceChildren(new Option('選択してください', ''));
-  members.forEach((member) => memberSelect.add(new Option(member.name || member.id, member.id)));
+  members.forEach((member) => {
+    const stateLabel = member.visible === false
+      ? '（休止・退会）'
+      : !(Number.isInteger(member.order) && member.order > 0) ? '（サイト未掲載）' : '';
+    memberSelect.add(new Option((member.name || member.id) + stateLabel, member.id));
+  });
 }
 
 async function renderAccessList() {
