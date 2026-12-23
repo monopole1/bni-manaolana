@@ -222,8 +222,8 @@ function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
     ['繰り返し', item.repeat || 'なし']
   ];
   const privateDetails = privateDetailsCache.get(item.id);
-  googleCalendarButton.hidden = !currentUser;
-  googleCalendarActions.hidden = googleCalendarButton.hidden;
+  googleCalendarButton.hidden = false;
+  googleCalendarActions.hidden = false;
   googleCalendarStatus.textContent = '';
   if (isMember && !privateDetailsLoaded) {
     rows.push(['場所・メモ', privateDetailsError ? '読み込めませんでした。' : '読み込み中…']);
@@ -245,7 +245,7 @@ function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
 }
 
 async function addActiveEventToGoogleCalendar() {
-  if (!activeEvent || !activeOccurrenceDate || !currentUser) return;
+  if (!activeEvent || !activeOccurrenceDate) return;
   const item = activeEvent;
   const selectedOccurrenceDate = activeOccurrenceDate;
   googleCalendarButton.disabled = true;
@@ -253,11 +253,14 @@ async function addActiveEventToGoogleCalendar() {
   try {
     const provider = new GoogleAuthProvider();
     provider.addScope('https://www.googleapis.com/auth/calendar.events');
-    provider.setCustomParameters({ login_hint: currentUser.email || '', prompt: 'select_account' });
-    const hasGoogleProvider = currentUser.providerData?.some((item) => item.providerId === 'google.com');
-    const result = hasGoogleProvider
-      ? await reauthenticateWithPopup(currentUser, provider)
-      : await linkWithPopup(currentUser, provider);
+    provider.setCustomParameters({ login_hint: currentUser?.email || '', prompt: 'select_account' });
+    const user = currentUser;
+    const hasGoogleProvider = user?.providerData?.some((item) => item.providerId === 'google.com');
+    const result = !user
+      ? await signInWithPopup(auth, provider)
+      : (hasGoogleProvider
+        ? await reauthenticateWithPopup(user, provider)
+        : await linkWithPopup(user, provider));
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) throw new Error('Googleカレンダーへのアクセス許可を取得できませんでした。');
 
