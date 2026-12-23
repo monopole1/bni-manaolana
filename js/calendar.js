@@ -356,7 +356,9 @@ function renderAdminList() {
     const removeButton = document.createElement('button');
     removeButton.type = 'button';
     removeButton.className = 'admin-remove-button';
-    removeButton.textContent = '削除';
+    removeButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>';
+    removeButton.setAttribute('aria-label', select.value + ' を管理者から削除');
+    removeButton.title = '削除';
     removeButton.addEventListener('click', () => removeAdmin(select.value));
     adminList.appendChild(removeButton);
   }
