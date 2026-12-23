@@ -30,7 +30,7 @@ const facebookProvider = new FacebookAuthProvider();
 const TOP_ADMIN_EMAIL = 'elrise.corp@gmail.com';
 const EVENT_COLORS = new Set(['blue', 'red', 'orange', 'yellow', 'green', 'purple', 'pink']);
 const grid = document.getElementById('calendar-grid');
-const title = document.getElementById('calendar-title');
+const titles = document.querySelectorAll('.calendar-title');
 const eventList = document.getElementById('event-list');
 const eventListPrev = document.getElementById('event-list-prev');
 const eventListNext = document.getElementById('event-list-next');
@@ -878,7 +878,7 @@ function renderList() {
 }
 
 function renderCalendar() {
-  title.textContent = visibleMonth.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long' });
+  titles.forEach((title) => { title.textContent = visibleMonth.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long' }); });
   grid.textContent = '';
   const first = new Date(visibleMonth);
   const start = new Date(first);
@@ -948,19 +948,18 @@ function render() {
   renderList();
 }
 
-document.getElementById('prev-month').addEventListener('click', () => {
-  visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
-  render();
-});
-document.getElementById('next-month').addEventListener('click', () => {
-  visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
-  render();
-});
-document.getElementById('today-month').addEventListener('click', () => {
-  visibleMonth = new Date();
-  visibleMonth.setDate(1);
-  visibleMonth.setHours(0, 0, 0, 0);
-  render();
+document.querySelectorAll('[data-month-action]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const action = button.dataset.monthAction;
+    if (action === 'prev') visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
+    if (action === 'next') visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
+    if (action === 'today') {
+      visibleMonth = new Date();
+      visibleMonth.setDate(1);
+      visibleMonth.setHours(0, 0, 0, 0);
+    }
+    render();
+  });
 });
 
 const detailDialog = document.getElementById('event-detail-dialog');
