@@ -6,6 +6,7 @@
 .calendar-home-link { color: var(--navy); font-weight: 700; text-decoration: none; }
 .calendar-main { width: 100%; max-width: none; margin: 0 auto; padding: 32px 24px 64px; }
 .calendar-toolbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-bottom: 20px; }
+.calendar-toolbar--editor { margin: 18px 0 4px; gap: clamp(6px, 1.5vw, 12px); }
 .member-tools { display:flex; justify-content:flex-end; gap:10px; margin:0 0 12px; }
 .member-tools[hidden] { display:none; }
 .member-tools a { display:inline-block; border:1px solid var(--line); border-radius:6px; padding:7px 12px; color:var(--navy-deep); background:#fff; text-decoration:none; font-size:14px; font-weight:700; }
@@ -176,6 +177,9 @@
   .admin-add-form { grid-template-columns: 1fr; }
   .admin-list { grid-template-columns: 1fr; }
   .calendar-toolbar { gap: 8px; }
+  .calendar-toolbar--editor { gap: 6px; }
+  .calendar-toolbar--editor .calendar-title { font-size: clamp(15px, 4vw, 19px); }
+  .calendar-toolbar--editor .calendar-nav, .calendar-toolbar--editor .calendar-today { min-height: 38px; font-size: 14px; padding: 0 10px; }
   .calendar-today { width: auto; }
   .calendar-toolbar h1 { font-size: 20px; }
   .calendar-day { min-height: 100px; padding: 5px 3px; }
