@@ -6,7 +6,8 @@
 .calendar-home-link { color: var(--navy); font-weight: 700; text-decoration: none; }
 .calendar-main { width: 100%; max-width: none; margin: 0 auto; padding: 32px 24px 64px; }
 .calendar-toolbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-bottom: 20px; }
-.calendar-toolbar--editor { margin: 18px 0 4px; gap: clamp(6px, 1.5vw, 12px); }
+.calendar-toolbar--editor { margin: 12px 0 4px; gap: clamp(4px, 1vw, 10px); flex-wrap: nowrap; }
+.calendar-toolbar--editor .calendar-title { font-size: clamp(16px, 2vw, 24px); }
 .member-tools { display:flex; justify-content:flex-end; gap:10px; margin:0 0 12px; }
 .member-tools[hidden] { display:none; }
 .member-tools a { display:inline-block; border:1px solid var(--line); border-radius:6px; padding:7px 12px; color:var(--navy-deep); background:#fff; text-decoration:none; font-size:14px; font-weight:700; }
@@ -148,13 +149,13 @@
 .event-detail-dialog dl div:last-child { border-bottom:0; }
 .event-detail-dialog dt { color:var(--text-mute); }
 .event-detail-dialog dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
-.google-calendar-actions { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:0 20px 16px; }
+.google-calendar-actions { display:flex; flex-wrap:wrap; flex-direction:row; align-items:center; gap:8px; padding:0 20px 16px; }
 .google-calendar-add { min-height:40px; border:1px solid #c4cbd4; border-radius:6px; background:#fff; color:#1f2937; font:inherit; font-weight:700; padding:0 16px; cursor:pointer; }
 .google-calendar-add:hover { background:#f3f4f6; }
 .google-calendar-add:disabled { opacity:.65; cursor:wait; }
 #google-calendar-status { color:var(--text-mute); font-size:.9em; }
 .google-calendar-actions[hidden] { display:none; }
-.event-detail-dialog__actions { display:flex; justify-content:flex-end; padding:0 20px 20px; }
+.event-detail-dialog__actions { display:flex; flex-wrap:nowrap; justify-content:flex-end; padding:0 20px 20px; }
 .event-detail-dialog__actions[hidden] { display:none; }
 .event-occurrence-delete { min-height:40px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:700; padding:0 16px; cursor:pointer; }
 .calendar-event[title] { cursor:pointer; }
@@ -177,9 +178,12 @@
   .admin-add-form { grid-template-columns: 1fr; }
   .admin-list { grid-template-columns: 1fr; }
   .calendar-toolbar { gap: 8px; }
-  .calendar-toolbar--editor { gap: 6px; }
-  .calendar-toolbar--editor .calendar-title { font-size: clamp(15px, 4vw, 19px); }
-  .calendar-toolbar--editor .calendar-nav, .calendar-toolbar--editor .calendar-today { min-height: 38px; font-size: 14px; padding: 0 10px; }
+  .calendar-toolbar--editor { gap: 4px; }
+  .calendar-toolbar--editor .calendar-title { font-size: clamp(13px, 3.7vw, 18px); white-space: nowrap; }
+  .calendar-toolbar--editor .calendar-nav, .calendar-toolbar--editor .calendar-today { flex: 0 0 auto; min-height: 36px; font-size: 13px; padding: 0 8px; white-space: nowrap; }
+  .google-calendar-actions, .event-detail-dialog__actions { flex-wrap: nowrap; gap: 6px; padding-right: 12px; padding-left: 12px; }
+  .google-calendar-add, .event-occurrence-delete { min-height: 36px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
+  #google-calendar-status { font-size: 11px; }
   .calendar-today { width: auto; }
   .calendar-toolbar h1 { font-size: 20px; }
   .calendar-day { min-height: 100px; padding: 5px 3px; }
