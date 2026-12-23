@@ -147,6 +147,12 @@
 .event-detail-dialog dl div:last-child { border-bottom:0; }
 .event-detail-dialog dt { color:var(--text-mute); }
 .event-detail-dialog dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.google-calendar-actions { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:0 20px 16px; }
+.google-calendar-add { min-height:40px; border:1px solid #c4cbd4; border-radius:6px; background:#fff; color:#1f2937; font:inherit; font-weight:700; padding:0 16px; cursor:pointer; }
+.google-calendar-add:hover { background:#f3f4f6; }
+.google-calendar-add:disabled { opacity:.65; cursor:wait; }
+#google-calendar-status { color:var(--text-mute); font-size:.9em; }
+.google-calendar-actions[hidden] { display:none; }
 .event-detail-dialog__actions { display:flex; justify-content:flex-end; padding:0 20px 20px; }
 .event-detail-dialog__actions[hidden] { display:none; }
 .event-occurrence-delete { min-height:40px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; font-weight:700; padding:0 16px; cursor:pointer; }

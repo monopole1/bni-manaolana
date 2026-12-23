@@ -4,6 +4,8 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
+  linkWithPopup,
+  reauthenticateWithPopup,
   signOut,
   onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -35,6 +37,9 @@ const eventListNext = document.getElementById('event-list-next');
 const eventForm = document.getElementById('event-form');
 const occurrenceDeleteButton = document.getElementById('delete-event-occurrence');
 const occurrenceActions = document.getElementById('event-detail-actions');
+const googleCalendarActions = document.getElementById('google-calendar-actions');
+const googleCalendarButton = document.getElementById('add-to-google-calendar');
+const googleCalendarStatus = document.getElementById('google-calendar-status');
 const cancelButton = document.getElementById('event-cancel');
 const loginButton = document.getElementById('lock-toggle');
 const loginStatus = document.getElementById('login-status');
@@ -217,6 +222,9 @@ function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
     ['繰り返し', item.repeat || 'なし']
   ];
   const privateDetails = privateDetailsCache.get(item.id);
+  googleCalendarButton.hidden = !currentUser;
+  googleCalendarActions.hidden = googleCalendarButton.hidden;
+  googleCalendarStatus.textContent = '';
   if (isMember && !privateDetailsLoaded) {
     rows.push(['場所・メモ', privateDetailsError ? '読み込めませんでした。' : '読み込み中…']);
   } else if (isMember && privateDetailsLoaded) {
@@ -234,6 +242,61 @@ function showEventDetail(item, occurrenceDate = dateKey(new Date(item.start))) {
   });
   if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
   else dialog.setAttribute('open', '');
+}
+
+async function addActiveEventToGoogleCalendar() {
+  if (!activeEvent || !activeOccurrenceDate || !currentUser) return;
+  const item = activeEvent;
+  const selectedOccurrenceDate = activeOccurrenceDate;
+  googleCalendarButton.disabled = true;
+  googleCalendarStatus.textContent = 'Googleカレンダーへ登録しています…';
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.addScope('https://www.googleapis.com/auth/calendar.events');
+    provider.setCustomParameters({ login_hint: currentUser.email || '', prompt: 'select_account' });
+    const hasGoogleProvider = currentUser.providerData?.some((item) => item.providerId === 'google.com');
+    const result = hasGoogleProvider
+      ? await reauthenticateWithPopup(currentUser, provider)
+      : await linkWithPopup(currentUser, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    if (!credential?.accessToken) throw new Error('Googleカレンダーへのアクセス許可を取得できませんでした。');
+
+    const isRecurring = item.repeat && item.repeat !== 'なし';
+    const start = isRecurring
+      ? localDateTimeKey(occurrenceDateTime(item.start, item.start, selectedOccurrenceDate))
+      : item.start;
+    const end = isRecurring
+      ? localDateTimeKey(occurrenceDateTime(item.end, item.start, selectedOccurrenceDate))
+      : item.end;
+    const privateDetails = isMember ? privateDetailsCache.get(item.id) : null;
+    const eventBody = {
+      summary: item.title,
+      location: privateDetails?.location || '',
+      description: privateDetails?.memo || '',
+      start: { dateTime: `${start}:00+09:00`, timeZone: 'Asia/Tokyo' },
+      end: { dateTime: `${end}:00+09:00`, timeZone: 'Asia/Tokyo' }
+    };
+    const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${credential.accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(eventBody)
+    });
+    if (!response.ok) {
+      const failure = await response.json().catch(() => ({}));
+      throw new Error(failure.error?.message || `Google Calendar API error (${response.status})`);
+    }
+    googleCalendarStatus.textContent = 'Googleカレンダーに登録しました。';
+  } catch (error) {
+    console.error('Failed to add event to Google Calendar:', error);
+    googleCalendarStatus.textContent = error.code === 'auth/popup-closed-by-user'
+      ? 'Googleカレンダーの許可がキャンセルされました。'
+      : `登録できませんでした。${error.message || ''}`;
+  } finally {
+    googleCalendarButton.disabled = false;
+  }
 }
 
 function clearEventForm() {
@@ -899,6 +962,7 @@ document.getElementById('today-month').addEventListener('click', () => {
 
 const detailDialog = document.getElementById('event-detail-dialog');
 document.getElementById('event-detail-close').addEventListener('click', () => detailDialog.close());
+googleCalendarButton.addEventListener('click', addActiveEventToGoogleCalendar);
 occurrenceDeleteButton.addEventListener('click', () => {
   if (activeEvent && activeOccurrenceDate) {
     deleteEventOccurrence(activeEvent, activeOccurrenceDate);
