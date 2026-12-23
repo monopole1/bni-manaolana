@@ -70,6 +70,7 @@ let adminAccessError = false;
 let adminUnsubscribe = null;
 let memberAccessUnsubscribe = null;
 let adminsCache = [];
+let selectedAdminEmail = '';
 let privateDetailsUnsubscribe = null;
 let privateDetailsCache = new Map();
 let privateDetailsLoaded = false;
@@ -339,9 +340,23 @@ function renderAdminList() {
 
   admins.forEach((admin) => {
     const item = document.createElement('li');
-    const email = document.createElement('span');
-    email.textContent = admin.email;
-    item.appendChild(email);
+    const canDelete = !admin.isTop && emailKey(admin.email) !== emailKey(currentUser?.email);
+    if (canDelete) {
+      const selectButton = document.createElement('button');
+      selectButton.type = 'button';
+      selectButton.className = 'admin-select-button';
+      selectButton.textContent = admin.email;
+      selectButton.setAttribute('aria-pressed', String(emailKey(selectedAdminEmail) === emailKey(admin.email)));
+      selectButton.addEventListener('click', () => {
+        selectedAdminEmail = emailKey(selectedAdminEmail) === emailKey(admin.email) ? '' : admin.email;
+        renderAdminList();
+      });
+      item.appendChild(selectButton);
+    } else {
+      const email = document.createElement('span');
+      email.textContent = admin.email;
+      item.appendChild(email);
+    }
     if (admin.isTop) {
       const label = document.createElement('span');
       label.className = 'admin-root-label';
@@ -353,14 +368,16 @@ function renderAdminList() {
       label.textContent = 'ログイン中';
       item.appendChild(label);
     } else {
-      const removeButton = document.createElement('button');
-      removeButton.type = 'button';
-      removeButton.className = 'admin-remove-button';
-      removeButton.setAttribute('aria-label', admin.email + ' を管理者から削除');
-      removeButton.title = admin.email + ' を削除';
-      removeButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>';
-      removeButton.addEventListener('click', () => removeAdmin(admin.email));
-      item.appendChild(removeButton);
+      if (emailKey(selectedAdminEmail) === emailKey(admin.email)) {
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'admin-remove-button';
+        removeButton.setAttribute('aria-label', admin.email + ' を管理者から削除');
+        removeButton.title = admin.email + ' を削除';
+        removeButton.textContent = '削除';
+        removeButton.addEventListener('click', () => removeAdmin(admin.email));
+        item.appendChild(removeButton);
+      }
     }
     adminList.appendChild(item);
   });
